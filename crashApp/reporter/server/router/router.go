@@ -2,9 +2,12 @@ package router
 
 import (
 	"crypto/rsa"
+	"knowledge"
 
 	"github.com/alecthomas/kong"
 	"github.com/gin-gonic/gin"
+	"server/analysis"
+	"server/gitee"
 	"server/util"
 )
 
@@ -17,6 +20,7 @@ type CommandLineConfig struct {
 	BlacklistFile    string          `name:"black-list-file" default:"./blacklist.txt" help:"path to the blacklist file"`
 	MaxTransportSize string          `name:"max-transport-size" default:"5MB" help:"maximum encrypted upload size"`
 	DebugMode        bool            `name:"debug-mode" help:"delay each routed request by three seconds"`
+	AI               analysis.Config `embed:"" prefix:"ai-"`
 }
 
 type CommandLineConfigExtra struct {
@@ -26,6 +30,19 @@ type CommandLineConfigExtra struct {
 	MaxTransportSize int64
 	PrivateKey       *rsa.PrivateKey
 	Reports          *util.ReportStore
+	Gitee            *gitee.Client
+	Knowledge        *knowledge.Database
+	Engine           *analysis.Engine
+}
+
+func (extra CommandLineConfigExtra) Close() error {
+	if extra.Engine != nil {
+		extra.Engine.Close()
+	}
+	if extra.Knowledge != nil {
+		return extra.Knowledge.Close()
+	}
+	return nil
 }
 
 func New(config CommandLineConfig, extra CommandLineConfigExtra) *gin.Engine {

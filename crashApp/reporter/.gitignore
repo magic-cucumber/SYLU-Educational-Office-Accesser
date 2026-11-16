@@ -1,0 +1,8 @@
+*.sqlite
+*.sqlite-*
+*.log
+.real-test/
+indexer/config.toml
+server/config.toml
+indexer/indexer
+indexer/indexer.exe

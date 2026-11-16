@@ -1,0 +1,28 @@
+port = 8080
+save-dir = "./output"
+cert-path = "./private-key.pem"
+gitee-token = "<GITEE_TOKEN>"
+black-list-file = "./blacklist.txt"
+max-transport-size = "5MB"
+debug-mode = false
+
+[ai]
+enabled = false
+database-path = "./knowledge.sqlite"
+loading-message = "AI 正在分析，请稍候……"
+fallback-message = "AI 分析暂时失败，请等待维护者处理。"
+
+[ai.chat]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<CHAT_KEY>"
+model-name = "<TOOL_CALLING_MODEL>"
+
+[ai.rerank]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<RERANK_KEY>"
+model-name = "BAAI/bge-reranker-v2-m3"
+
+[ai.retrieval]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<EMBEDDING_KEY>"
+model-name = "BAAI/bge-m3"

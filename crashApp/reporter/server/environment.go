@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"knowledge"
 	"os"
 	"path/filepath"
 	"strings"
@@ -14,6 +15,8 @@ import (
 
 	"github.com/alecthomas/kong"
 	kongtoml "github.com/alecthomas/kong-toml"
+	"server/analysis"
+	"server/gitee"
 	"server/router"
 	"server/util"
 )
@@ -65,14 +68,31 @@ func ConfigureCommandLine(args []string) (router.CommandLineConfig, router.Comma
 		return router.CommandLineConfig{}, router.CommandLineConfigExtra{}, fmt.Errorf("load --black-list-file: %w", err)
 	}
 
-	return config, router.CommandLineConfigExtra{
+	extra := router.CommandLineConfigExtra{
 		SaveDir:          absoluteSaveDir,
 		BlacklistFile:    absoluteBlacklistFile,
 		Blacklist:        blacklist,
 		MaxTransportSize: limit,
 		PrivateKey:       privateKey,
 		Reports:          util.NewReportStore(1024, time.Minute),
-	}, nil
+		Gitee:            gitee.NewClient(config.GiteeToken),
+	}
+	if config.AI.Enabled {
+		if err := config.AI.Check(); err != nil {
+			return config, extra, err
+		}
+		extra.Knowledge, err = knowledge.Open(config.AI.DatabasePath, config.AI.Retrieval.ModelName)
+		if err != nil {
+			return config, extra, fmt.Errorf("open AI knowledge database: %w", err)
+		}
+		searcher := knowledge.NewSearcher(extra.Knowledge, knowledge.NewModelClient(config.AI.Retrieval), knowledge.NewModelClient(config.AI.Rerank))
+		extra.Engine, err = analysis.New(config.AI, searcher, extra.Gitee)
+		if err != nil {
+			extra.Close()
+			return config, extra, fmt.Errorf("create AI engine: %w", err)
+		}
+	}
+	return config, extra, nil
 }
 
 func loadBlacklist(path string) (map[string]string, error) {

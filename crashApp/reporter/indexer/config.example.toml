@@ -1,0 +1,9 @@
+source-dir = "../../../docs/doc"
+output = "./knowledge.sqlite"
+docs-base-url = "https://your-docs.example.com"
+log-file = "./indexer.log"
+
+[retrieval]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<SILICONFLOW_KEY>"
+model-name = "BAAI/bge-m3"
