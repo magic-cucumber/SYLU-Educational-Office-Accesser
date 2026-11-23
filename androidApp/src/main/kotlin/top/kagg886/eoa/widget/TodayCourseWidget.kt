@@ -18,6 +18,7 @@ import androidx.glance.color.isNightMode
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
 import com.materialkolor.DynamicMaterialTheme
+import kotlinx.coroutines.CancellationException
 import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSettingsMMKVType
 import top.kagg886.backend.database.databaseBuilder
@@ -70,18 +71,25 @@ class TodayCourseWidget : GlanceAppWidget() {
                     (this == AppSettingsMMKVType.AppTheme.Dark) || (this == AppSettingsMMKVType.AppTheme.SystemDefault && context.isNightMode)
                 }
             ) {
+                val useSystemRadius =
+                    AppSettingsMMKV.systemWidgetRadius && Build.VERSION.SDK_INT >= 31
+
                 val corner = with(density) {
                     when {
-                        AppSettingsMMKV.systemWidgetRadius && Build.VERSION.SDK_INT >= 31 ->
-                            context.resources.getDimensionPixelSize(android.R.dimen.system_app_widget_background_radius).toDp()
+                        useSystemRadius ->
+                            context.resources.getDimensionPixelSize(android.R.dimen.system_app_widget_background_radius)
+                                .toDp()
+
                         else -> 28.dp
                     }
                 }
 
                 val padding = with(density) {
                     when {
-                        AppSettingsMMKV.systemWidgetRadius && Build.VERSION.SDK_INT >= 31 ->
-                            context.resources.getDimensionPixelSize(android.R.dimen.system_app_widget_inner_radius).toDp()
+                        useSystemRadius ->
+                            context.resources.getDimensionPixelSize(android.R.dimen.system_app_widget_inner_radius)
+                                .toDp()
+
                         else -> 20.dp
                     }
                 }
@@ -118,7 +126,9 @@ private fun TodayCourseWidgetContent(
     }
 
     LaunchedEffect(Unit) {
-        courses = runCatching { repository.getTodayCourses() }
+        courses = runCatching { repository.getTodayCourses() }.onFailure { error ->
+            if (error is CancellationException) throw error
+        }
     }
 
     TodayCourseContent(
