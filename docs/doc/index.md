@@ -10,7 +10,7 @@ hero:
   actions:
     - theme: brand
       text: 立即下载
-      link: https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release.apk
+      link: /install.html
     - theme: alt
       text: 查看文档
       link: /welcome
@@ -29,3 +29,22 @@ features:
   - title: 第二课堂，校外也能查
     details: 随时查看各类活动的已获分数和完成进度，不必专门回到校园网。
 ---
+
+<script setup>
+import { withBase } from 'vitepress'
+import { onMounted } from 'vue'
+
+onMounted(() => {
+  const { userAgent, maxTouchPoints } = navigator
+  const isIPadDesktopMode = /Macintosh/i.test(userAgent) && maxTouchPoints > 1
+  const downloadLink = document.querySelector(`.VPHomeHero a[href="${withBase('/install.html')}"]`)
+
+  if (!downloadLink) return
+
+  if (/iPhone|iPad|iPod/i.test(userAgent) || isIPadDesktopMode) {
+    downloadLink.href = 'https://testflight.apple.com/join/PpvGHsA6'
+  } else if (/Android/i.test(userAgent)) {
+    downloadLink.href = 'https://gitee.com/kagg886/sylu-educational-office-accesser/releases'
+  }
+})
+</script>
