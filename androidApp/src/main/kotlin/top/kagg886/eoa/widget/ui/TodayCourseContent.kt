@@ -5,7 +5,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
-import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -239,23 +238,19 @@ private fun CourseText(
     layout: CourseLayout,
 ) {
     val packageName = LocalContext.current.packageName
-    val nameViews = remember(packageName, name, progress, color) {
-        RemoteViews(packageName, R.layout.widget_course_name_text).apply {
+    val views = remember(packageName, name, progress, detail, color) {
+        RemoteViews(packageName, R.layout.widget_course_text).apply {
             setTextViewText(R.id.widget_course_name_text, name)
             setTextColor(R.id.widget_course_name_text, color.toArgb())
             setTextViewText(R.id.widget_course_progress_text, progress)
             setTextColor(R.id.widget_course_progress_text, color.toArgb())
             setViewVisibility(R.id.widget_course_progress_text, if (progress == null) View.GONE else View.VISIBLE)
-        }
-    }
-    val detailViews = remember(packageName, detail, color) {
-        RemoteViews(packageName, R.layout.widget_course_detail_text).apply {
             setTextViewText(R.id.widget_course_detail_text, detail)
             setTextColor(R.id.widget_course_detail_text, color.toArgb())
         }
     }
-    AndroidRemoteViews(nameViews, modifier = GlanceModifier.fillMaxWidth().height(layout.nameHeight))
-    AndroidRemoteViews(detailViews, modifier = GlanceModifier.fillMaxWidth().height(layout.detailHeight))
+    // Xiaomi Launcher can clear the first row when applying a second sibling RemoteViews.
+    AndroidRemoteViews(views, modifier = GlanceModifier.fillMaxWidth().height(layout.nameHeight + layout.detailHeight))
 }
 
 private fun TodayClass.detailText(): String {
@@ -306,10 +301,10 @@ private fun measureCourseTextHeights(courses: List<TodayClass>): Pair<Dp, Dp> {
     val density = LocalDensity.current
     return remember(context, density, courses) {
         val inflater = LayoutInflater.from(context)
-        val nameRow = inflater.inflate(R.layout.widget_course_name_text, null)
-        val name = nameRow.findViewById<TextView>(R.id.widget_course_name_text)
-        val progress = nameRow.findViewById<TextView>(R.id.widget_course_progress_text)
-        val detail = inflater.inflate(R.layout.widget_course_detail_text, FrameLayout(context), false) as TextView
+        val textLayout = inflater.inflate(R.layout.widget_course_text, null)
+        val name = textLayout.findViewById<TextView>(R.id.widget_course_name_text)
+        val progress = textLayout.findViewById<TextView>(R.id.widget_course_progress_text)
+        val detail = textLayout.findViewById<TextView>(R.id.widget_course_detail_text)
         // Use the same TextViews and text as the widget so fallback glyphs contribute to the line height.
         val nameHeight = courses.maxOfOrNull { name.measureLineHeight(it.name) } ?: name.measureLineHeight("")
         val detailHeight = courses.maxOfOrNull { detail.measureLineHeight(it.detailText()) } ?: detail.measureLineHeight("")
