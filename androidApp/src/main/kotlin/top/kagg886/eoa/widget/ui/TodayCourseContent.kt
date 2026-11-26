@@ -18,12 +18,16 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
+import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.LocalSize
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.AndroidRemoteViews
+import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -33,6 +37,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -45,7 +50,6 @@ import kotlinx.datetime.toLocalDateTime
 import top.kagg886.eoa.AppActivity
 import top.kagg886.eoa.androidApp.R
 import top.kagg886.eoa.widget.LocalInnerRadius
-import top.kagg886.eoa.widget.component.RefreshButton
 import top.kagg886.eoa.widget.repository.TodayClass
 import top.kagg886.eoa.widget.util.WidgetUtils
 import top.kagg886.util.toFixed
@@ -98,10 +102,28 @@ fun TodayCourseContent(
                     modifier = GlanceModifier.defaultWeight(),
                     maxLines = 1
                 )
-                RefreshButton(
-                    onClick = WidgetUtils.createRefreshWidgetAction(),
-                    tint = ColorProvider(MaterialTheme.colorScheme.onSurface)
-                )
+
+                //1. Glance 把 .clickable() 移到刷新按钮外面新生成的包装层。这个包装层的 XML 没有声明 android:id。
+                //2. 小米 Launcher 用 Glance 分配的动作目标 ID 找到包装节点，把刷新回调写进它的 controller。Flutter 节点自身的 viewId 仍是 null。
+                //3. 小米 Launcher 收到标题或课卡间隙的点击后，在外层容器内查找可点击的子节点，搜索到了刷新包装节点。
+                //4. 小米 Launcher 发现该节点的 viewId 为 null，便跳过坐标检查。刷新按钮即使在点击坐标之外，也会被选中。
+                //5. 小米 Launcher 执行刷新回调并把点击标记为已处理，外层 Box 的打开应用回调因此没有执行。
+
+                //修复方案为将点击挪到里面，让 Glance 选中带 viewId 的 RemoteView。
+
+                Box(
+                    modifier = GlanceModifier
+                        .padding(4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        modifier = GlanceModifier.size(24.dp)
+                            .clickable(WidgetUtils.createRefreshWidgetAction()),
+                        provider = ImageProvider(android.R.drawable.ic_popup_sync),
+                        contentDescription = "刷新",
+                        colorFilter = ColorFilter.tint(ColorProvider(MaterialTheme.colorScheme.onSurface))
+                    )
+                }
             }
             Spacer(modifier = GlanceModifier.height(CourseSpacing))
             Box(modifier = GlanceModifier.fillMaxWidth().height(layout.size.height)) {
@@ -307,7 +329,8 @@ private fun measureCourseTextHeights(courses: List<TodayClass>): Pair<Dp, Dp> {
         val detail = textLayout.findViewById<TextView>(R.id.widget_course_detail_text)
         // Use the same TextViews and text as the widget so fallback glyphs contribute to the line height.
         val nameHeight = courses.maxOfOrNull { name.measureLineHeight(it.name) } ?: name.measureLineHeight("")
-        val detailHeight = courses.maxOfOrNull { detail.measureLineHeight(it.detailText()) } ?: detail.measureLineHeight("")
+        val detailHeight =
+            courses.maxOfOrNull { detail.measureLineHeight(it.detailText()) } ?: detail.measureLineHeight("")
         with(density) { maxOf(nameHeight, progress.measureLineHeight("100.00%")).toDp() to detailHeight.toDp() }
     }
 }
