@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--          澎湃桌面不会裁切小组件的圆角背景，需要手动使用字面量裁切 -->
+<!--          此外需要添加android:clipChildren="false"防止子组件被澎湃裁切（AOSP无此行为）-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@drawable/widget_loading_background"
+              android:gravity="center"
+              android:clipChildren="false"
+              android:orientation="vertical">
+
+    <!--澎湃桌面实际使用Flutter的ProgressBar，但由于Android内置svg动画存在内边距，且澎湃桌面不支持小组件的svg动画，故二者平台进度条无法保持一致-->
+    <!--Flutter的进度条默认大小不为48dp，不能写wrap_content约束宽高-->
+    <ProgressBar
+        style="@android:style/Widget.Material.ProgressBar"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:indeterminate="true"
+        android:indeterminateTint="@android:color/system_accent1_600"/>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:text="加载中..."
+        android:textColor="#2D1B69"
+        android:textSize="12sp"/>
+
+</LinearLayout>
