@@ -165,8 +165,6 @@ private fun ExamListScreenDrawer(
             fontWeight = FontWeight.Bold,
         )
 
-        Spacer(Modifier.height(8.dp))
-
         OutlinedTextField(
             value = keyword ?: "",
             onValueChange = onKeywordChanged,
@@ -272,7 +270,7 @@ private fun ExamListScreenDrawer(
             }
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Text(
             text = "重置",

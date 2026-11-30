@@ -89,7 +89,7 @@ internal class TestEOAClient : EOAClient {
                 gradePoint = "3.8",
                 crTimesGp = "15.2",
                 absoluteScore = "85",
-                relateScore = "良好",
+                relateScore = "85",
                 completionCode = "1",
                 _degreeProgram = "是",
                 recommender = "丰川定治",

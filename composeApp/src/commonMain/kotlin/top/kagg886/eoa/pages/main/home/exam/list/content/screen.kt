@@ -9,25 +9,28 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material3.placeholder
 import com.eygraber.compose.placeholder.material3.shimmer
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.database.dao.ExamEntity
-import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
@@ -151,7 +154,7 @@ fun ExamListContentScreen() = RevealContainer(3, AppInitializeMMKV::tutorialExam
                             contentDescription = null
                         )
                     }
-                    onClick {model?.navigateToStatistic()}
+                    onClick { model?.navigateToStatistic() }
                 }
             },
         ) {
@@ -232,7 +235,7 @@ fun ExamListContent(
     LazyColumn(
         state = lazyListState,
         modifier = modifier.fillMaxWidth().miuiLongShotSupport(lazyListState),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(16.dp)
     ) {
         if (layoutType.isNavigationBar) {
@@ -258,9 +261,11 @@ fun ExamListContent(
                 )
 
                 if (exam.size == 1) {
+                    Spacer(Modifier.width(12.dp))
+                    Spacer(Modifier.weight(1f))
                     return@Row
                 }
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(12.dp))
 
                 ExamItem(
                     exam = exam[1],
@@ -272,7 +277,7 @@ fun ExamListContent(
     }
 }
 
-@OptIn(ExperimentalSharedTransitionApi::class)
+@OptIn(ExperimentalSharedTransitionApi::class, ExperimentalMaterial3Api::class)
 @Composable
 private fun ExamItem(
     exam: ExamEntity?,
@@ -285,6 +290,8 @@ private fun ExamItem(
         }
     }
 
+    val cardShape = RoundedCornerShape(16.dp)
+
     OutlinedCard(
         modifier = modifier
             .applyIf(exam != null) {
@@ -294,103 +301,333 @@ private fun ExamItem(
                     ),
                     animatedVisibilityScope = LocalAnimatedContentScope.current,
                     resizeMode = RemeasureToBounds,
-                    clipInOverlayDuringTransition = OverlayClip(CardDefaults.shape)
+                    clipInOverlayDuringTransition = OverlayClip(cardShape)
                 )
             }
-            .clip(CardDefaults.outlinedShape)
+            .clip(cardShape)
             .clickable(enabled = !showPlaceHolder) {
                 exam?.let { onExamItemClicked(it) }
             },
-        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        shape = cardShape,
+        colors = CardDefaults.outlinedCardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+        ),
+        border = CardDefaults.outlinedCardBorder().copy(
+            brush = androidx.compose.ui.graphics.SolidColor(
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+            )
+        )
     ) {
-        ListItem(
-            headlineContent = {
-                Text(
-                    text = exam?.name ?: "课程名称",
-                    style = MaterialTheme.typography.titleMedium,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            ExamStatusScoreBlock(
+                exam = exam,
+                showPlaceHolder = showPlaceHolder
+            )
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // 第一行：课程名称 + 学位课标识
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = exam?.name ?: "课程名称占位符",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f)
+                            .placeholder(
+                                visible = showPlaceHolder,
+                                highlight = PlaceholderHighlight.shimmer()
+                            )
+                            .applyIf(exam != null) {
+                                shareElementComposed(
+                                    sharedContentState = rememberSharedContentState(
+                                        key = "exam-name-to-detail-${exam?.id}"
+                                    ),
+                                    animatedVisibilityScope = LocalAnimatedContentScope.current
+                                )
+                            },
+                    )
+
+                    if (showPlaceHolder || exam?.degree == true) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier
+                                .placeholder(
+                                    visible = showPlaceHolder,
+                                    highlight = PlaceholderHighlight.shimmer()
+                                )
+                                .applyIf(exam?.degree == true) {
+                                    shareElementComposed(
+                                        sharedContentState = rememberSharedContentState(
+                                            key = "exam-degree-to-detail-${exam?.id}"
+                                        ),
+                                        animatedVisibilityScope = LocalAnimatedContentScope.current
+                                    )
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Star,
+                                    contentDescription = "学位课程",
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Text(
+                                    text = "学位",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Medium
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // 第二行：教师信息
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.placeholder(
                         visible = showPlaceHolder,
                         highlight = PlaceholderHighlight.shimmer()
-                    ).applyIf(exam != null) {
-                        shareElementComposed(
-                            sharedContentState = rememberSharedContentState(
-                                key = "exam-name-to-detail-${exam?.id}"
-                            ),
-                            animatedVisibilityScope = LocalAnimatedContentScope.current
-                        )
-                    },
-                )
-            },
-            supportingContent = {
-                Column {
-                    Text(
-                        text = "学分 × 绩点: ${
-                            exam?.let {
-                                "${it.credit} × ${it.gradePoint} = ${
-                                    (it.credit * it.gradePoint).toFixed(
-                                        2
-                                    )
-                                }"
-                            } ?: "0.0 × 0.0 = 0.0"
-                        }",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.placeholder(
-                            visible = showPlaceHolder,
-                            highlight = PlaceholderHighlight.shimmer()
-                        )
                     )
-
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Person,
+                        contentDescription = "教师",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(15.dp)
+                    )
                     Text(
-                        text = "教师: ${exam?.teacherName ?: "未知"}",
+                        text = exam?.teacherName?.ifBlank { "未知教师" } ?: "未知教师",
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.placeholder(
-                            visible = showPlaceHolder,
-                            highlight = PlaceholderHighlight.shimmer()
-                        )
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                // 第三行：学分、绩点、学分绩点（含气泡解释图标）
+                ExamCreditGpaRow(
+                    exam = exam,
+                    showPlaceHolder = showPlaceHolder
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExamStatusScoreBlock(
+    exam: ExamEntity?,
+    showPlaceHolder: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colorScheme = MaterialTheme.colorScheme
+    val (containerColor, contentColor, statusLabel, statusIcon) = when (exam?.status) {
+        ExamStatus.SUCCESS, null -> Quadruple(
+            colorScheme.primaryContainer,
+            colorScheme.onPrimaryContainer,
+            "通过",
+            Icons.Default.Check
+        )
+        ExamStatus.RE_SUCCESS -> Quadruple(
+            colorScheme.tertiaryContainer,
+            colorScheme.onTertiaryContainer,
+            "重修",
+            Icons.Default.Refresh
+        )
+        ExamStatus.FAILED -> Quadruple(
+            colorScheme.errorContainer,
+            colorScheme.onErrorContainer,
+            "挂科",
+            Icons.Default.Close
+        )
+    }
+
+    val showNumericScore = exam != null &&
+        exam.absoluteScore.isNotBlank() &&
+        exam.absoluteScore == exam.relateScore
+
+    Surface(
+        modifier = modifier
+            .size(68.dp)
+            .placeholder(
+                visible = showPlaceHolder,
+                highlight = PlaceholderHighlight.shimmer()
+            ),
+        shape = RoundedCornerShape(14.dp),
+        color = containerColor,
+        contentColor = contentColor
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(6.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center
+        ) {
+            if (showNumericScore) {
+                Text(
+                    text = exam.absoluteScore,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = contentColor.copy(alpha = 0.8f),
+                    maxLines = 1
+                )
+            } else {
+                Icon(
+                    imageVector = statusIcon,
+                    contentDescription = statusLabel,
+                    modifier = Modifier.size(24.dp)
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = statusLabel,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ExamCreditGpaRow(
+    exam: ExamEntity?,
+    showPlaceHolder: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val creditText = exam?.credit?.toFixed(1) ?: "0.0"
+    val gpaText = exam?.gradePoint?.toFixed(2) ?: "0.00"
+    val crTimesGpText = exam?.let { (it.credit * it.gradePoint).toFixed(2) } ?: "0.00"
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .placeholder(
+                visible = showPlaceHolder,
+                highlight = PlaceholderHighlight.shimmer()
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        MetricPill(label = "学分", value = creditText)
+        MetricPill(label = "绩点", value = gpaText)
+
+        val tooltipState = rememberTooltipState(isPersistent = true)
+        val scope = rememberCoroutineScope()
+
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                TooltipAnchorPosition.Above
+            ),
+            tooltip = {
+                PlainTooltip(
+                    shape = RoundedCornerShape(8.dp),
+                    containerColor = MaterialTheme.colorScheme.inverseSurface,
+                    contentColor = MaterialTheme.colorScheme.inverseOnSurface
+                ) {
+                    Text(
+                        text = if (exam != null) {
+                            "学分绩点 = 学分 × 绩点 (${exam.credit} × ${exam.gradePoint} = $crTimesGpText)"
+                        } else {
+                            "学分绩点 = 学分 × 绩点"
+                        },
+                        style = MaterialTheme.typography.bodySmall
                     )
                 }
             },
-            leadingContent = {
-                Icon(
-                    imageVector = when (exam?.status) {
-                        ExamStatus.SUCCESS -> Icons.Default.Check
-                        ExamStatus.FAILED -> Icons.Default.Close
-                        ExamStatus.RE_SUCCESS -> Icons.Default.Refresh
-                        null -> Icons.Default.Check
-                    },
-                    contentDescription = null,
-                    tint = when (exam?.status) {
-                        ExamStatus.SUCCESS -> Color.Green
-                        ExamStatus.FAILED -> Color.Red
-                        ExamStatus.RE_SUCCESS -> Color.Blue
-                        null -> Color.Green
-                    },
-                    modifier = Modifier.placeholder(
-                        visible = showPlaceHolder,
-                        highlight = PlaceholderHighlight.shimmer()
-                    ),
-                )
-            },
-            trailingContent = {
-                if (showPlaceHolder || exam?.degree == true) {
-                    Icon(
-                        imageVector = Icons.Default.Star,
-                        contentDescription = "学位课程",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.placeholder(
-                            visible = showPlaceHolder,
-                            highlight = PlaceholderHighlight.shimmer()
-                        ).applyIf(exam?.degree == true) {
-                            shareElementComposed(
-                                sharedContentState = rememberSharedContentState(
-                                    key = "exam-degree-to-detail-${exam?.id}"
-                                ),
-                                animatedVisibilityScope = LocalAnimatedContentScope.current
-                            )
+            state = tooltipState
+        ) {
+            Surface(
+                shape = RoundedCornerShape(6.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .clickable(enabled = !showPlaceHolder) {
+                        scope.launch {
+                            tooltipState.show()
                         }
+                    }
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Info,
+                        contentDescription = "学分绩点说明",
+                        modifier = Modifier
+                            .size(13.dp)
+                            .clip(CircleShape)
+                    )
+                    Text(
+                        text = "学分绩点 $crTimesGpText",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun MetricPill(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(6.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+    ) {
+        Text(
+            text = "$label $value",
+            style = MaterialTheme.typography.labelSmall,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
         )
     }
 }
+
+private data class Quadruple<A, B, C, D>(
+    val first: A,
+    val second: B,
+    val third: C,
+    val fourth: D
+)
+
