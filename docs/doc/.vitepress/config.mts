@@ -8,7 +8,39 @@ export default defineConfig({
   ],
   themeConfig: {
     logo: '/icon.png',
-
+    search: {
+      provider: 'local',
+      options: {
+        translations: {
+          button: { buttonText: '搜索文档', buttonAriaLabel: '搜索文档' },
+          modal: {
+            noResultsText: '无法找到相关结果',
+            resetButtonTitle: '清除查询条件',
+            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+          }
+        },
+        miniSearch: {
+          options: {
+            tokenize: (text) => {
+              if (typeof text !== 'string') return []
+              const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('zh-CN', { granularity: 'word' }) : null
+              if (!segmenter) return text.toLowerCase().split(/\s+/).filter(Boolean)
+              const tokens: string[] = []
+              for (const seg of segmenter.segment(text)) {
+                const token = seg.segment.trim()
+                if (token) tokens.push(token)
+              }
+              return tokens
+            }
+          },
+          searchOptions: {
+            combineWith: 'AND',
+            fuzzy: 0.2,
+            prefix: true
+          }
+        }
+      }
+    },
     nav: [
       { text: '首页', link: '/' },
       { text: '文档', link: '/welcome' },

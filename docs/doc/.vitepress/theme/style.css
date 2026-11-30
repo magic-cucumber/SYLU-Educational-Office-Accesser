@@ -202,3 +202,7 @@
 .DocSearch {
   --docsearch-primary-color: var(--vp-c-brand-1) !important;
 }
+
+.vp-doc img {
+    border-radius: 12px;
+}
