@@ -16,6 +16,7 @@
 		A93A954229CC810D00F8E227 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A93A954129CC810D00F8E227 /* Preview Assets.xcassets */; };
 		A93A955029CC810C00F8E227 /* LongShotScreenshotDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A93A955129CC810C00F8E227 /* LongShotScreenshotDelegate.swift */; };
 		B7D2F4E00000000000000003 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B7D2F4E00000000000000002 /* PrivacyInfo.xcprivacy */; };
+		B7D2F4E00000000000000005 /* App.icon in Resources */ = {isa = PBXBuildFile; fileRef = B7D2F4E00000000000000004 /* App.icon */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -70,6 +71,7 @@
 		A93A955129CC810C00F8E227 /* LongShotScreenshotDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LongShotScreenshotDelegate.swift; sourceTree = "<group>"; };
 		B7D2F4E00000000000000001 /* Generated.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Generated.xcconfig; sourceTree = "<group>"; };
 		B7D2F4E00000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B7D2F4E00000000000000004 /* App.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = App.icon; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -125,6 +127,7 @@
 			isa = PBXGroup;
 			children = (
 				A93A953929CC810C00F8E227 /* iosApp */,
+				B7D2F4E00000000000000004 /* App.icon */,
 				B7D2F4E00000000000000001 /* Generated.xcconfig */,
 				5ADD078D2F0F819700668CD4 /* ImageProcessing */,
 				5AC637792FC28E29002EDA6F /* TodayCourseWidget */,
@@ -305,6 +308,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B7D2F4E00000000000000003 /* PrivacyInfo.xcprivacy in Resources */,
+				B7D2F4E00000000000000005 /* App.icon in Resources */,
 				A93A954229CC810D00F8E227 /* Preview Assets.xcassets in Resources */,
 				A93A953F29CC810D00F8E227 /* Assets.xcassets in Resources */,
 			);
@@ -704,7 +708,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = App;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;
@@ -743,7 +747,7 @@
 			isa = XCBuildConfiguration;
 			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_APPICON_NAME = App;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = iosApp/iosApp.entitlements;
 				CODE_SIGN_STYLE = Automatic;

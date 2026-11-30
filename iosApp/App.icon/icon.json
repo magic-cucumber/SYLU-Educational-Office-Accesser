@@ -1,0 +1,187 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.49804,0.71373,1.00000,1.00000",
+          "srgb:0.66275,0.60784,1.00000,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.15,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.85,
+            "y" : 1
+          }
+        }
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.11765,0.14118,0.25098,1.00000",
+          "srgb:0.18039,0.16471,0.33333,1.00000"
+        ],
+        "orientation" : {
+          "start" : {
+            "x" : 0.15,
+            "y" : 0
+          },
+          "stop" : {
+            "x" : 0.85,
+            "y" : 1
+          }
+        }
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "date.svg",
+          "name" : "date"
+        },
+        {
+          "glass" : true,
+          "image-name" : "badge.svg",
+          "name" : "badge"
+        }
+      ],
+      "name" : "Badge",
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.6
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "alarm_hands.svg",
+          "name" : "alarm_hands"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.96863,0.97255,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "alarm_face.svg",
+          "name" : "alarm_face"
+        },
+        {
+          "glass" : true,
+          "image-name" : "alarm_body.svg",
+          "name" : "alarm_body"
+        }
+      ],
+      "name" : "Alarm",
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:1.00000,1.00000,1.00000,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "motion.svg",
+          "name" : "motion"
+        },
+        {
+          "glass" : true,
+          "image-name" : "blocks.svg",
+          "name" : "blocks"
+        }
+      ],
+      "name" : "Blocks",
+      "shadow" : {
+        "kind" : "layer-color",
+        "opacity" : 0.45
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.15
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : true,
+          "image-name" : "rings.svg",
+          "name" : "rings"
+        },
+        {
+          "glass" : true,
+          "image-name" : "header.svg",
+          "name" : "header"
+        },
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "dark",
+              "value" : {
+                "solid" : "srgb:0.16471,0.18824,0.31373,1.00000"
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "card.svg",
+          "name" : "card"
+        }
+      ],
+      "name" : "Card",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.5
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}
