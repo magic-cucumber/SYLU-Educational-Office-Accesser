@@ -24,7 +24,11 @@ fun KotlinMultiplatformExtension.library(
         "android",
         Action<KotlinMultiplatformAndroidLibraryTarget> {
             namespace = "top.kagg886.$module"
-            compileSdk = 37
+            compileSdk {
+                version = release(37) {
+                    minorApiLevel = 1
+                }
+            }
             minSdk = if (project.useDesugarApi) 23 else 28
             withHostTest {}
 

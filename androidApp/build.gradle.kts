@@ -15,7 +15,11 @@ kotlin {
 
 extensions.configure<ApplicationExtension>("android") {
     namespace = "top.kagg886.eoa.androidApp"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "top.kagg886.eoa.androidApp"

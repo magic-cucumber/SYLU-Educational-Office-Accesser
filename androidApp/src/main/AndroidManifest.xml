@@ -20,6 +20,8 @@
         org.jetbrains.androidx.compose.material3.adaptive,
         com.mohamedrejeb.compose.dnd,
         com.dokar.sonner.core,
+        io.github.vinceglb.filekit.core,
+        io.github.vinceglb.filekit.dialogs,
         ai.koog.agents.core,
         ai.koog.agents.features.event.handler,
         ai.koog.agents.features.memory,
