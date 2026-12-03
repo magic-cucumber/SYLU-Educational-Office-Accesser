@@ -37,8 +37,4 @@ dependencies {
         add("kspIosSimulatorArm64", this)
     }
 }
-tasks.withType<org.gradle.api.tasks.Sync>().configureEach {
-    if (name == "processAndroidMainJavaRes") {
-        from(layout.buildDirectory.dir("generated/ksp/android/androidMain/resources"))
-    }
-}
+configureSweetSpi()

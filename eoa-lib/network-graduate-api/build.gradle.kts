@@ -1,6 +1,3 @@
-import java.security.MessageDigest
-
-
 plugins {
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.kotlin.multiplatform")
@@ -57,8 +54,4 @@ dependencies {
         add("kspIosSimulatorArm64", this)
     }
 }
-tasks.withType<org.gradle.api.tasks.Sync>().configureEach {
-    if (name == "processAndroidMainJavaRes") {
-        from(layout.buildDirectory.dir("generated/ksp/android/androidMain/resources"))
-    }
-}
+configureSweetSpi()
