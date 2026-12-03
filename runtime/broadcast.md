@@ -4,6 +4,11 @@
 
   [点击填写问卷](https://wj.qq.com/s2/27558699/2htx/)
 
+- 2026-12-03
+  由于上游依赖更新，本应用已不再支持 Android 6 版本。
+  
+  若您仍然停留在此版本，请忽略之后的更新提示。
+
 - 2026-11-16
 
   由于我忘了发新版提前送修MacBook，本次更新不会发iOS版
@@ -24,7 +29,7 @@
   **强烈建议您前往应用内检查更新，或直接下载 4.5.4 版本安装包：**
 
   1. [Android 9 及以上版本](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/4.5.4/app-release.apk)
-  2. [Android 9 以下版本](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/4.5.4/app-release-6.apk)
+  2. [Android 9 以下版本](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/4.5.4/app-release-7.apk)
 
   感谢您的理解与配合。
 

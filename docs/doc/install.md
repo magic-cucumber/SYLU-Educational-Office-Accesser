@@ -3,16 +3,16 @@
 EOA 支持 Android 和 iOS。Android 可以直接安装；iPhone 推荐通过 TestFlight 安装。
 
 ::: tip 版本支持
-本应用支持 Android 6 及以上版本，以及 iOS 16.2 及以上版本。
+本应用支持 Android 7 及以上版本，以及 iOS 16.2 及以上版本。
 
 Android 需要按照自己的系统版本选择安装包；iPhone 可以按照[下面的步骤](#ios)安装。
 :::
 
-::: danger 旧系统无法使用
-Android 5 及以下、iOS 16.1 及以下无法正常安装或使用本应用。遇到这种情况，只能升级系统或换一台系统版本更高的设备。
-:::
-
 ## Android
+
+::: danger Android 版本要求
+自 4.7.1 起，本应用不再支持 Android 6。
+:::
 
 Android 可以直接下载安装包。安装前先确认自己的系统版本，再选择对应的文件。
 
@@ -29,7 +29,7 @@ Android 可以直接下载安装包。安装前先确认自己的系统版本，
 :::
 
 2. Android 9 及以上，下载 [`app-release.apk`](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release.apk)。
-3. Android 6 到 Android 8，下载 [`app-release-6.apk`](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release-6.apk)。
+3. Android 7 到 Android 8，下载 [`app-release-7.apk`](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release-7.apk)。
 4. 下载完成后，点击这个文件开始安装。
 
 ::: warning 安装风险提示
@@ -37,9 +37,9 @@ Android 可以直接下载安装包。安装前先确认自己的系统版本，
 :::
 
 ::: warning 黑边问题
-如果打开软件后发现底部有一大块黑边，说明你可能在 Android 6 到 Android 8 的手机上安装了 Android 9 及以上使用的安装包。
+如果打开软件后发现底部有一大块黑边，说明你可能在 Android 7 到 Android 8 的手机上安装了 Android 9 及以上使用的安装包。
 
-遇到这种情况，重新安装 [`app-release-6.apk`](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release-6.apk) 这个特供版本即可。
+遇到这种情况，重新安装 [`app-release-7.apk`](https://gitee.com/kagg886/sylu-educational-office-accesser/releases/download/latest/app-release-7.apk) 这个特供版本即可。
 :::
 
 ## iOS

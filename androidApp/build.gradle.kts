@@ -23,7 +23,7 @@ extensions.configure<ApplicationExtension>("android") {
 
     defaultConfig {
         applicationId = "top.kagg886.eoa.androidApp"
-        minSdk = if (useDesugarApi) 23 else 28
+        minSdk = if (useDesugarApi) 24 else 28
         targetSdk = 37
         versionCode = appVersionCode
         versionName = appVersion
