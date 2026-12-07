@@ -15,11 +15,12 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
 
+private data class RequestTraceId(val value: String)
 data class TraceEventListener(private val logger: Logger = Logger.withTag("OkHttp")) :
     EventListener() {
 
     private fun Call.id(): String =
-        Integer.toHexString(System.identityHashCode(this))
+        tag(RequestTraceId::class) { RequestTraceId(Integer.toHexString(System.identityHashCode(this@id))) }.value
 
     private fun Call.prefix(): String =
         "[${id()}] ${request().method} ${request().url}"
