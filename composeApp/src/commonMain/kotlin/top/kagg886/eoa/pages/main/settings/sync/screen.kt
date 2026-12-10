@@ -131,7 +131,7 @@ private fun SyncSettingsContent(
             }
 
             ListItem(
-                headlineContent = {
+                content = {
                     Text("同步时长")
                 },
                 leadingContent = {
@@ -207,7 +207,7 @@ private fun SyncSettingsContent(
                         supportingColor = disabledSupportingColor,
                     )
                 },
-                headlineContent = {
+                content = {
                     Text(syncButtonText)
                 },
                 leadingContent = {
@@ -291,7 +291,7 @@ private fun SyncSettingsContent(
                 } else {
                     ListItemDefaults.colors()
                 },
-                headlineContent = {
+                content = {
                     AnimatedContent(
                         targetState = bgSyncHeadline,
                         transitionSpec = {

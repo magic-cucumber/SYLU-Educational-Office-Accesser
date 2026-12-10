@@ -239,7 +239,7 @@ private fun CoursePageScreenSuccessContent(
     LazyColumn {
         items(state?.data ?: List(6) { null }) {
             AdaptiveListItem(
-                headlineContent = {
+                content = {
                     Text(text = it?.name ?: "")
                 },
                 overlineContent = {

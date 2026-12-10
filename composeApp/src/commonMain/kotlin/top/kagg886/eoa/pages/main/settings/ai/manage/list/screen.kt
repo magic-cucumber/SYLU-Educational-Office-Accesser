@@ -154,7 +154,7 @@ private fun AISettingsContent(
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             items(state.providers, key = { it.uuid }) { provider ->
                                 AdaptiveListItem(
-                                    headlineContent = { Text(provider.modelRemark.ifBlank { provider.modelName }) },
+                                    content = { Text(provider.modelRemark.ifBlank { provider.modelName }) },
                                     supportingContent = {
                                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             if (provider.supportMultimodal) {

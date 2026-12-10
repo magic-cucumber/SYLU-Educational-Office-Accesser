@@ -482,7 +482,7 @@ private fun ClassUnitData(
                 )
             }
         },
-        headlineContent = {
+        content = {
             Text(
                 record?.start?.date.toString(),
                 modifier = Modifier.placeholder(

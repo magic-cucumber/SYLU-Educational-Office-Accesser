@@ -567,7 +567,7 @@ private fun ExamDetailTable(
 
             for (it in entity ?: List(3) { null }) {
                 ListItem(
-                    headlineContent = {
+                    content = {
                         Text(
                             text = it?.get(0) ?: "加载中",
                             style = MaterialTheme.typography.titleMedium,
@@ -713,7 +713,7 @@ private fun TimeLineItem(
 
         // 考试信息ListItem
         ListItem(
-            headlineContent = {
+            content = {
                 Text(
                     text = if (exam != null) {
                         "${exam.absoluteScore} ( ${exam.credit}x${exam.gradePoint}=${

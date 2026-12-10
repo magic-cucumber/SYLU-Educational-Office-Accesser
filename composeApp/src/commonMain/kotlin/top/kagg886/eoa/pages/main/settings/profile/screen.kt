@@ -165,7 +165,7 @@ private fun ProfileItem(
 ) {
     ListItem(
         modifier = modifier,
-        headlineContent = { Text(text = label) },
+        content = { Text(text = label) },
         supportingContent = { Text(text = value ?: "") },
         colors = ListItemDefaults.colors(
             containerColor = AlertDialogDefaults.containerColor,

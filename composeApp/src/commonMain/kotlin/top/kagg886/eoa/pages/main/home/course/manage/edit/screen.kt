@@ -844,7 +844,7 @@ private fun CourseEditAI(
                     DropdownMenuItem(
                         text = {
                             ListItem(
-                                headlineContent = { Text(provider.displayName) },
+                                content = { Text(provider.displayName) },
                                 supportingContent = {
                                     if (provider.modelDescription.isNotBlank()) {
                                         Text(

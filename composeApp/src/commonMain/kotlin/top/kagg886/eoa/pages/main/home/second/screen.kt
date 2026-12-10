@@ -462,7 +462,7 @@ private fun SecondClassScreenContent(
                 LazyColumn(state = state, modifier = Modifier.fillMaxSize().miuiLongShotSupport(state)) {
                     items(value) { item ->
                         ListItem(
-                            headlineContent = { Text(item.name) },
+                            content = { Text(item.name) },
                             supportingContent = {
                                 Column {
                                     Text(item.time)

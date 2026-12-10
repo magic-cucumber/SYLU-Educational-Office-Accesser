@@ -242,7 +242,7 @@ private fun LoginScreenContent(
                             DropdownMenuItem(
                                 text = {
                                     ListItem(
-                                        headlineContent = { Text(provider.name) },
+                                        content = { Text(provider.name) },
                                         supportingContent = {
                                             Column {
                                                 Text(provider.description)

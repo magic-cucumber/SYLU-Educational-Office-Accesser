@@ -10,7 +10,6 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxDefaults
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
@@ -41,7 +40,7 @@ internal annotation class AdaptiveListItemDsl
 fun AdaptiveListItem(
     layout: NavigationSuiteType = currentLayoutType(),
     modifier: Modifier = Modifier,
-    headlineContent: @Composable () -> Unit,
+    content: @Composable () -> Unit,
     overlineContent: (@Composable () -> Unit)? = null,
     supportingContent: (@Composable () -> Unit)? = null,
     actions: AdaptiveListItemScope.() -> Unit = {},
@@ -108,7 +107,7 @@ fun AdaptiveListItem(
                 },
                 content = {
                     ListItem(
-                        headlineContent = headlineContent,
+                        content = content,
                         overlineContent = overlineContent,
                         supportingContent = supportingContent,
                     )
@@ -118,7 +117,7 @@ fun AdaptiveListItem(
 
         else -> {
             ListItem(
-                headlineContent = headlineContent,
+                content = content,
                 overlineContent = overlineContent,
                 supportingContent = supportingContent,
                 modifier = modifier,

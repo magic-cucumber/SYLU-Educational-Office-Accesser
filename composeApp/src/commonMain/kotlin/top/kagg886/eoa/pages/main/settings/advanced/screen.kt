@@ -122,7 +122,7 @@ private fun AdvancedSettingsScreenContent(
             }
 
             ListItem(
-                headlineContent = { Text("全局动画速率") },
+                content = { Text("全局动画速率") },
                 supportingContent = { Text("开发用，如非必要请勿更改。") },
                 leadingContent = {
                     Icon(
@@ -134,7 +134,7 @@ private fun AdvancedSettingsScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("启用崩溃上传功能") },
+                content = { Text("启用崩溃上传功能") },
                 supportingContent = { Text("应用崩溃时自动收集并加密上传崩溃信息") },
                 leadingContent = {
                     Icon(
@@ -151,7 +151,7 @@ private fun AdvancedSettingsScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("系统日志") },
+                content = { Text("系统日志") },
                 leadingContent = {
                     Icon(
                         Icons.AutoMirrored.Filled.Notes,
@@ -168,7 +168,7 @@ private fun AdvancedSettingsScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("主线程抛出异常") },
+                content = { Text("主线程抛出异常") },
                 supportingContent = { Text("没事别点") },
                 leadingContent = {
                     Icon(
@@ -180,7 +180,7 @@ private fun AdvancedSettingsScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("协程抛出异常") },
+                content = { Text("协程抛出异常") },
                 supportingContent = { Text("没事别点") },
                 leadingContent = {
                     Icon(

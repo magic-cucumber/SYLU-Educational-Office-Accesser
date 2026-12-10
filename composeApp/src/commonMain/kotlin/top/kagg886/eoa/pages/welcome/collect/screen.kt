@@ -89,7 +89,7 @@ fun WelcomeCollectScreen() {
                 Spacer(Modifier.height(8.dp))
 
                 ListItem(
-                    headlineContent = { Text("崩溃报告") },
+                    content = { Text("崩溃报告") },
                     supportingContent = {
                         Text("应用崩溃时，自动收集崩溃日志、应用设置与设备信息并加密上传，用于定位与修复问题。账号、密码等凭据会被脱敏，不会被收集。")
                     },
@@ -108,7 +108,7 @@ fun WelcomeCollectScreen() {
                 )
 
                 ListItem(
-                    headlineContent = { Text("AI 功能") },
+                    content = { Text("AI 功能") },
                     supportingContent = {
                         Text("开启后可使用 AI 相关功能。使用时，相关数据将直接发送给你自行配置的模型服务商，EOA 不会经过或存储这些数据。")
                     },

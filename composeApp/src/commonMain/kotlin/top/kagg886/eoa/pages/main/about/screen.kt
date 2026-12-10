@@ -218,7 +218,7 @@ private fun AboutActionItem(
     trailingContent: @Composable (() -> Unit)? = null
 ) {
     ListItem(
-        headlineContent = { Text(title) },
+        content = { Text(title) },
         supportingContent = { Text(subtitle) },
         leadingContent = {
             Icon(imageVector = icon, contentDescription = null)

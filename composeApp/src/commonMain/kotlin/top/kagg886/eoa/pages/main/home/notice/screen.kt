@@ -269,7 +269,7 @@ private fun NoticeItem(
                 }
             }
         },
-        headlineContent = {
+        content = {
             Text(
                 text = notice?.title ?: "加载中...",
                 style = MaterialTheme.typography.titleMedium,

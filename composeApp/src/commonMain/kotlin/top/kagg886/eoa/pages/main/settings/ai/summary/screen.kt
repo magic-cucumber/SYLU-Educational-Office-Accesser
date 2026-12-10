@@ -224,7 +224,7 @@ private fun AISettingsSummaryContent(
                 .padding(16.dp)
         ) {
             ListItem(
-                headlineContent = { Text("启用AI") },
+                content = { Text("启用AI") },
                 supportingContent = { Text("关闭后将停用 AI 相关功能") },
                 leadingContent = {
                     Icon(
@@ -252,7 +252,7 @@ private fun AISettingsSummaryContent(
                 MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
 
             ListItem(
-                headlineContent = { Text("模型管理") },
+                content = { Text("模型管理") },
                 supportingContent = { Text("管理 AI 模型配置") },
                 leadingContent = {
                     Icon(

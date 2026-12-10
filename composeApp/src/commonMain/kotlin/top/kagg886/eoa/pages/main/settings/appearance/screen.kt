@@ -116,7 +116,7 @@ private fun AppearanceSettingsContent(
         ) {
             var dialog by remember { mutableStateOf(false) }
             ListItem(
-                headlineContent = { Text("系统主题") },
+                content = { Text("系统主题") },
                 leadingContent = {
                     Icon(
                         Icons.Default.Contrast,
@@ -162,7 +162,7 @@ private fun AppearanceSettingsContent(
 
             var colorDialog by remember { mutableStateOf(false) }
             ListItem(
-                headlineContent = { Text("主题色") },
+                content = { Text("主题色") },
                 leadingContent = {
                     Icon(
                         Icons.Default.Colorize,
@@ -246,7 +246,7 @@ private fun AppearanceSettingsContent(
 
 
             ListItem(
-                headlineContent = { Text("显示法定节假日课程") },
+                content = { Text("显示法定节假日课程") },
                 supportingContent = { Text("开启后，课程、概要页面中，涉及到法定节假日的课程不会被隐藏") },
                 leadingContent = {
                     Icon(
@@ -370,7 +370,7 @@ private fun AppearanceSettingsContent(
             }
 
             ListItem(
-                headlineContent = { Text("底部栏定制") },
+                content = { Text("底部栏定制") },
                 supportingContent = { Text("自定义底部导航栏的内容。\n最多定制3条，多余的内容会存放进 '更多' 中") },
                 modifier = Modifier.clickable {
                     moduleDialog = true
@@ -385,7 +385,7 @@ private fun AppearanceSettingsContent(
 
             if (Platform.current is Platform.Android) {
                 ListItem(
-                    headlineContent = { Text("小组件圆角跟随系统") },
+                    content = { Text("小组件圆角跟随系统") },
                     supportingContent = { Text("部分OS上可能无法获取正确的圆角，此时请关闭此设置。\n小组件刷新时间不固定，手动刷新后至少冷却半小时以上才会继续响应刷新，部分系统刷新时间可能会超过1天") },
                     leadingContent = {
                         Icon(
@@ -403,7 +403,7 @@ private fun AppearanceSettingsContent(
             }
 
             ListItem(
-                headlineContent = { Text("隐藏周末课程") },
+                content = { Text("隐藏周末课程") },
                 supportingContent = { Text("若周六/日均无课程，则课表页周六/日会被隐藏。") },
                 leadingContent = {
                     Icon(
@@ -420,7 +420,7 @@ private fun AppearanceSettingsContent(
             )
 
             ListItem(
-                headlineContent = { Text("显示实验课提示") },
+                content = { Text("显示实验课提示") },
                 supportingContent = { Text("在概要页面显示本周的实验课列表，暂不支持查看本学期所有的实验课") },
                 leadingContent = {
                     Icon(
@@ -448,7 +448,7 @@ private fun ModuleListItem(
     modifier: Modifier = Modifier,
 ) {
     ListItem(
-        headlineContent = {
+        content = {
             Text(moduleItem.display)
         },
         leadingContent = {

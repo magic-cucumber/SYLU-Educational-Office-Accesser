@@ -131,7 +131,7 @@ private fun CourseConflictScreenContent(
                         colors = ListItemDefaults.colors(
                             containerColor = AlertDialogDefaults.containerColor
                         ),
-                        headlineContent = {
+                        content = {
                             Text(text = it.course.name)
                         },
                         supportingContent = {

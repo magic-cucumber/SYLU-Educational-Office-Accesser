@@ -273,7 +273,7 @@ private fun ColumnItem(
         tonalElevation = if (isDragShadow) 4.dp else 1.dp
     ) {
         ListItem(
-            headlineContent = {
+            content = {
                 Text(
                     text = column.remark,
                     fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal

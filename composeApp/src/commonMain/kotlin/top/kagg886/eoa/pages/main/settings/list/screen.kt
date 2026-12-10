@@ -185,7 +185,7 @@ private fun SettingScreenContent(
             Spacer(modifier = Modifier.height(16.dp))
 
             ListItem(
-                headlineContent = { Text("外观") },
+                content = { Text("外观") },
                 leadingContent = {
                     Icon(
                         Icons.Default.Palette,
@@ -202,7 +202,7 @@ private fun SettingScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("同步") },
+                content = { Text("同步") },
                 leadingContent = {
                     Icon(
                         Icons.Default.Sync,
@@ -219,7 +219,7 @@ private fun SettingScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("AI管理") },
+                content = { Text("AI管理") },
                 leadingContent = {
                     Icon(
                         Icons.Default.Psychology,
@@ -236,7 +236,7 @@ private fun SettingScreenContent(
             )
 
             ListItem(
-                headlineContent = { Text("高级") },
+                content = { Text("高级") },
                 leadingContent = {
                     Icon(
                         Icons.Default.DeveloperMode,
@@ -252,7 +252,7 @@ private fun SettingScreenContent(
                 modifier = Modifier.clickable(onClick = onAdvancedSettingsClicked)
             )
             ListItem(
-                headlineContent = {
+                content = {
                     Text("检查更新")
                 },
                 leadingContent = {
@@ -265,7 +265,7 @@ private fun SettingScreenContent(
             )
 
             ListItem(
-                headlineContent = {
+                content = {
                     Text("问题反馈")
                 },
                 leadingContent = {
@@ -278,7 +278,7 @@ private fun SettingScreenContent(
             )
 
             ListItem(
-                headlineContent = {
+                content = {
                     Text("关于系统")
                 },
                 leadingContent = {
