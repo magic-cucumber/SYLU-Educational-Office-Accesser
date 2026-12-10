@@ -65,7 +65,7 @@ class DownloadModel(private val url: String) : BaseViewModel<DownloadState, Down
 
                     path.sink().buffer().use { out ->
                         while (!input.isClosedForRead) {
-                            val packet = input.readRemaining(DEFAULT_BUFFER_SIZE.toLong())
+                            val packet = input.readBuffer(DEFAULT_BUFFER_SIZE.toLong())
                             out.write(packet.readByteArray())
                             length?.let {
                                 reduce { DownloadState.Progressing(input.totalBytesRead / it.toFloat()) }

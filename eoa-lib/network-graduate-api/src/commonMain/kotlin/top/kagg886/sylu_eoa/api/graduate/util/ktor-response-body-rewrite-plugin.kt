@@ -18,7 +18,7 @@ import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.utils.io.ByteReadChannel
 import io.ktor.utils.io.InternalAPI
-import io.ktor.utils.io.readRemaining
+import io.ktor.utils.io.readBuffer
 import kotlinx.io.readByteArray
 import kotlin.io.encoding.Base64
 
@@ -42,7 +42,7 @@ internal val ResponseBodyRewritePlugin: ClientPlugin<Unit> =
         }
 
         client.receivePipeline.intercept(HttpReceivePipeline.State) {
-            val originalBody = subject.rawContent.readRemaining().readByteArray()
+            val originalBody = subject.rawContent.readBuffer().readByteArray()
             val rewrittenBody = decryptResponse(originalBody, aesKey)
             val body = rewrittenBody ?: originalBody
             val headers = if (rewrittenBody == null) {

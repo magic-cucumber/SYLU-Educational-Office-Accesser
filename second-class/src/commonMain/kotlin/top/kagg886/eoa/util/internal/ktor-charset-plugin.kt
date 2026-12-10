@@ -43,7 +43,7 @@ val HttpResponseCharset = createClientPlugin("HTTPResponseCharset") {
         val charset = FleekCharsets.forName(charsetName)
 
         @OptIn(InternalAPI::class)
-        val origin = it.rawContent.readRemaining().readByteArray()
+        val origin = it.rawContent.readBuffer().readByteArray()
         val doc = ByteBufferFactory.wrap(origin)
             .let(charset::decode)
             .toString() //FIXME: 需要优化
