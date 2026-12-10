@@ -35,9 +35,7 @@ import androidx.navigation.compose.DialogHost
 import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.LocalOwnersProvider
 import kotlinx.coroutines.launch
-import top.kagg886.eoa.util.BackHandler
 import top.kagg886.eoa.util.PredictiveBackHandler
-import kotlin.coroutines.cancellation.CancellationException
 import kotlin.jvm.JvmMultifileClass
 import kotlin.jvm.JvmName
 import kotlin.jvm.JvmSuppressWildcards

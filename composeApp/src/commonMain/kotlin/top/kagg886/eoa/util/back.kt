@@ -19,9 +19,6 @@ import kotlinx.coroutines.flow.filterIsInstance
  * Created on: 2025/9/4 15:50
  * ================================================
  */
-@Composable
-@Deprecated("use variant PredictiveBackHandler can predictive back instead.")
-expect fun BackHandler(enabled: Boolean = true, onBack: () -> Unit)
 
 
 @Composable

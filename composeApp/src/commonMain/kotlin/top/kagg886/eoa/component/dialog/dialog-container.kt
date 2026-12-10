@@ -31,7 +31,7 @@ import androidx.navigation.compose.DialogNavigator
 import androidx.navigation.compose.DialogNavigator.Destination
 import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.compose.NavHost
-import top.kagg886.eoa.util.BackHandler
+import top.kagg886.eoa.util.PredictiveBackHandler
 import top.kagg886.util.asTaggedLogger
 
 /** Controls only this destination's background, independently of its content animation. */
@@ -130,7 +130,7 @@ public fun DialogHost(
             enter = fadeIn(animationSpec = tween(durationMillis = 200)),
             exit = fadeOut(animationSpec = tween(durationMillis = 320))
         ) {
-            BackHandler(destination.dialogProperties.dismissOnBackPress) {
+            PredictiveBackHandler(destination.dialogProperties.dismissOnBackPress) {
                 dialogNavigator.dismiss(backStackEntry)
             }
 
