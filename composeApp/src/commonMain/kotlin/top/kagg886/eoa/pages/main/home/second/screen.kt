@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.Help
@@ -26,8 +27,6 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -41,6 +40,7 @@ import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.config.BuildConfig
+import top.kagg886.eoa.component.OutlinedSecureTextField
 import top.kagg886.eoa.component.Slider
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
@@ -284,13 +284,12 @@ private fun SecondClassScreenContent(
             Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     var twVisible by remember { mutableStateOf(false) }
-                    OutlinedTextField(
+                    OutlinedSecureTextField(
                         value = tw,
                         onValueChange = { tw = it },
                         label = { Text("团委网 密码") },
-                        singleLine = true,
                         leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-                        visualTransformation = if (twVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        passwordVisible = twVisible,
                         trailingIcon = {
                             IconButton(onClick = { twVisible = !twVisible }) {
                                 Icon(
@@ -299,22 +298,18 @@ private fun SecondClassScreenContent(
                                 )
                             }
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Done
-                        ),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Done),
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.progress
                     )
 
                     var vpnVisible by remember { mutableStateOf(false) }
-                    OutlinedTextField(
+                    OutlinedSecureTextField(
                         value = vpn,
                         onValueChange = { vpn = it },
                         label = { Text("统一认证平台 密码 (可选)") },
-                        singleLine = true,
                         leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null) },
-                        visualTransformation = if (vpnVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        passwordVisible = vpnVisible,
                         trailingIcon = {
                             IconButton(onClick = { vpnVisible = !vpnVisible }) {
                                 Icon(
@@ -323,10 +318,7 @@ private fun SecondClassScreenContent(
                                 )
                             }
                         },
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
-                            keyboardType = KeyboardType.Password,
-                            imeAction = ImeAction.Next
-                        ),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !state.progress
                     )

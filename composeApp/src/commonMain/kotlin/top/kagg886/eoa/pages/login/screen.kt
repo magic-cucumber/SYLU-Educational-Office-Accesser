@@ -19,9 +19,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -41,6 +38,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.LocalSnackBarHost
+import top.kagg886.eoa.component.OutlinedSecureTextField
 import top.kagg886.eoa.config.BuildConfig
 import top.kagg886.eoa.pages.captcha.CaptchaRoute
 import top.kagg886.eoa.pages.main.MainRoute
@@ -169,11 +167,10 @@ private fun LoginScreenContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
+            OutlinedSecureTextField(
                 value = password,
                 onValueChange = { password = it },
                 label = { Text("教务网密码") },
-                singleLine = true,
                 leadingIcon = { Icon(Icons.Default.Lock, contentDescription = "密码") },
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
@@ -183,18 +180,15 @@ private fun LoginScreenContent(
                         )
                     }
                 },
-                visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                passwordVisible = passwordVisible,
                 modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Password,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(onDone = {
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                onKeyboardAction = {
                     focusManager.clearFocus()
                     if (username.isNotBlank() && password.isNotBlank() && state !is LoginViewModelState.WaitLogin.Processing) {
                         onLoginButtonClicked(username, password)
                     }
-                }),
+                },
                 enabled = state !is LoginViewModelState.WaitLogin.Processing
             )
 

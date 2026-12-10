@@ -25,8 +25,6 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.serialization.Serializable
@@ -35,6 +33,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.database.dao.LLMProviderEntity
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.component.BackIconButton
+import top.kagg886.eoa.component.OutlinedSecureTextField
 import top.kagg886.eoa.component.bottomsheet.BottomSheetPageScaffold
 import top.kagg886.eoa.component.bottomsheet.SheetPosition
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
@@ -252,7 +251,7 @@ private fun LLMProviderEditForm(
         var keyVisited by remember { mutableStateOf(false) }
         var keyVisible by remember { mutableStateOf(false) }
         val keyError = keyVisited && modelKey.isBlank()
-        OutlinedTextField(
+        OutlinedSecureTextField(
             value = modelKey,
             onValueChange = onModelKeyChange,
             label = { Text("API Key") },
@@ -274,12 +273,8 @@ private fun LLMProviderEditForm(
                     )
                 }
             },
-            visualTransformation = if (keyVisible) VisualTransformation.None else PasswordVisualTransformation(),
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Password,
-                imeAction = ImeAction.Next
-            ),
+            passwordVisible = keyVisible,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             modifier = Modifier
                 .fillMaxWidth()
                 .onFocusChanged { if (!it.isFocused) keyVisited = true },
