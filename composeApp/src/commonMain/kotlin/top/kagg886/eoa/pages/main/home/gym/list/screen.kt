@@ -252,7 +252,7 @@ private fun GymSummaryHeader(summary: GymSummary?) {
 private fun GymDetailItem(detail: GymDetail?, history: List<GymDetailHistory>,modifier: Modifier = Modifier) {
     var expanded by remember { mutableStateOf(false) }
     val enabled = detail == null || detail.isJoin == 1
-    val disabledColor = ListItemDefaults.colors().disabledHeadlineColor
+    val disabledColor = ListItemDefaults.colors().disabledContentColor
     val titleColor = if (enabled) MaterialTheme.colorScheme.onSurface else disabledColor
     val resultColor = if (enabled) MaterialTheme.colorScheme.primary else disabledColor
     val supportingColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else disabledColor
@@ -366,7 +366,7 @@ private fun GymHistoryItem(
     unit: String,
     enabled: Boolean,
 ) {
-    val disabledColor = ListItemDefaults.colors().disabledHeadlineColor
+    val disabledColor = ListItemDefaults.colors().disabledContentColor
     val contentColor = if (enabled) MaterialTheme.colorScheme.onSurface else disabledColor
     val supportingColor = if (enabled) MaterialTheme.colorScheme.onSurfaceVariant else disabledColor
 
