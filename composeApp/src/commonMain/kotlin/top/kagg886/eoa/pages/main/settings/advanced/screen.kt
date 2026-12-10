@@ -24,6 +24,7 @@ import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.component.BackIconButton
+import top.kagg886.eoa.component.Slider
 import top.kagg886.eoa.pages.logcat.LogcatRoute
 import top.kagg886.eoa.pages.main.MainScreen
 import top.kagg886.eoa.pages.rootViewModel
