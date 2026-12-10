@@ -14,6 +14,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import co.touchlab.kermit.Severity
 import co.touchlab.kermit.Severity.*
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -29,7 +31,6 @@ import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.ExpandableText
 import top.kagg886.eoa.pages.main.MainScreen
 import top.kagg886.eoa.pages.rootViewModel
-import top.kagg886.eoa.util.collectAsLazyPagingItems
 import top.kagg886.eoa.util.createMenuButtonAnim
 import top.kagg886.eoa.util.showSnackBar
 import top.kagg886.util.ChinaTimeFormater
@@ -198,7 +199,7 @@ private fun LogcatScreenContent(
                     ) {
                         items(
                             count = data.itemCount,
-                            key = { i -> data.peek(i)?.id ?: i },
+                            key = data.itemKey { it.id },
                         ) { i ->
                             val item = data[i]
                             if (item != null) {
