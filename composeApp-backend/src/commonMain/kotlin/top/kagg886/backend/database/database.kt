@@ -40,6 +40,7 @@ import top.kagg886.util.dataPath
         // 低版本Android不支持TRUE/FALSE字面量
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 15),
+        AutoMigration(from = 15, to = 16),
     ]
 )
 @ConstructedBy(AppDatabaseConstructor::class)

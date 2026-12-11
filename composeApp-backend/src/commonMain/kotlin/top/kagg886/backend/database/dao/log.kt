@@ -23,7 +23,7 @@ import kotlin.time.Instant
 @ColumnTypeConverters(TimeConverter::class, SeverityConverter::class)
 data class AppLog(
     @PrimaryKey(autoGenerate = true)
-    val id: Long? = null,
+    val id: Long = 0L,
     val tag: String,
     @ColumnInfo(typeAffinity = INTEGER)
     val level: Severity,
@@ -68,7 +68,7 @@ fun AppDatabase.log(level: Int? = null): Flow<AppLog> = channelFlow {
             while (statement.step()) {
                 channel.send(
                     AppLog(
-                        id = if (statement.isNull(0)) null else statement.getLong(0),
+                        id = statement.getLong(0),
                         tag = statement.getText(1),
                         level = Severity.entries[statement.getInt(2)],
                         message = statement.getText(3),

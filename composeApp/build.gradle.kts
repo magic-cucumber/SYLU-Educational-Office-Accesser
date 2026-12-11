@@ -80,7 +80,7 @@ kotlin {
             implementation(libs.androidx.navigation.compose)
             implementation(libs.androidx.navigationevent.compose)
             implementation(libs.androidx.paging)
-
+            implementation(libs.paging.compose)
 
             implementation(libs.coil)
             implementation(libs.coil.network.ktor)
