@@ -28,6 +28,7 @@ import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseEntity
 import top.kagg886.backend.database.dao.CourseExtendEntity
 import top.kagg886.backend.database.dao.CourseRecordEntity
+import top.kagg886.backend.database.dao.toEntity
 import top.kagg886.sylu_eoa.api.v2.EOAClientProvider
 import top.kagg886.sylu_eoa.api.v2.NeedCaptchaException
 import top.kagg886.sylu_eoa.api.v2.Storage
@@ -110,17 +111,27 @@ object LightSyncTask : AutoCloseable {
             return
         }
 
+        val examNotifications = try {
+            client.getExamNotifications(currentTerm)
+        } catch (t: Throwable) {
+            if (t is CancellationException) throw t
+            logger.e("sync: failed", t)
+            return
+        }
+
         //MainRouteViewModel 的 逻辑。
         val courseDao = database.courseDao()
         val recordDao = database.courseRecordDao()
         val extendDao = database.courseExtendDao()
+        val examNotificationDao = database.examNotificationDao()
 
-        database.withWriteTransaction {
+        val savedNotifications = database.withWriteTransaction {
             courseDao.clear(
                 currentCalendar.start.atTime(0, 0),
                 currentCalendar.end.plus(1, DateTimeUnit.DAY).atTime(0, 0)
             )
             extendDao.clearAll()
+            examNotificationDao.clear()
             extendDao.insertAll(table.extend.flatMap { item ->
                 item.ranges.map { week ->
                     CourseExtendEntity(
@@ -132,6 +143,7 @@ object LightSyncTask : AutoCloseable {
                     )
                 }
             })
+            val courseIdByName = mutableMapOf<String, Long>()
             for (records in table.tables.groupBy { it.id }.values) {
                 val item = records.first()
                 val courseId = courseDao.insert(
@@ -144,17 +156,24 @@ object LightSyncTask : AutoCloseable {
                         isExaminable = item.classType == "考试"
                     )
                 )
-                recordDao.insertAll(records.map {
+                if (item.name !in courseIdByName) courseIdByName[item.name] = courseId
+                recordDao.insertAll(records.map { (val startTime, val endTime) ->
                     CourseRecordEntity(
                         courseId = courseId,
-                        startTime = it.startTime,
-                        endTime = it.endTime
+                        startTime = startTime,
+                        endTime = endTime
                     )
                 })
             }
+            val notificationEntities = examNotifications.mapNotNull { notification ->
+                val courseId = courseIdByName[notification.name] ?: return@mapNotNull null
+                notification.toEntity(courseId)
+            }
+            examNotificationDao.insertAll(notificationEntities)
+            notificationEntities.size
         }
         store.updateData { it.copy(bgSyncSuccessTime = Clock.System.now()) }
-        logger.i("sync: success, tables:${table.tables.size}, extends:${table.extend.size}")
+        logger.i("sync: success, tables:${table.tables.size}, extends:${table.extend.size}, examNotifications:$savedNotifications")
     }
 
     //理论上不应该调用。 WorkManager和 BG TaskScheduler 启动的进程和App进程一致。

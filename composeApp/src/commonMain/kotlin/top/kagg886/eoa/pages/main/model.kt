@@ -364,9 +364,12 @@ class MainRouteViewModel(val database: AppDatabase) :
 
             // 网络请求失败时不清理旧课程；全部写入与完成标记一起提交。
             val (science, tables) = session.client.getClassTable(picker.default, calendar.start)
+            val examNotifications = session.client.getExamNotifications(picker.default)
+
             val courseDao = database.courseDao()
             val recordDao = database.courseRecordDao()
             val extendDao = database.courseExtendDao()
+            val examNotificationDao = database.examNotificationDao()
 
             session.commit({ it.copy(courseSuccess = true) }) {
                 courseDao.clear(
@@ -374,6 +377,7 @@ class MainRouteViewModel(val database: AppDatabase) :
                     calendar.end.plus(1, DateTimeUnit.DAY).atTime(0, 0)
                 )
                 extendDao.clearAll()
+                examNotificationDao.clear()
                 extendDao.insertAll(science.flatMap { item ->
                     item.ranges.map { week ->
                         CourseExtendEntity(
@@ -385,6 +389,8 @@ class MainRouteViewModel(val database: AppDatabase) :
                         )
                     }
                 })
+
+                val courseIdByName = mutableMapOf<String, Long>()
                 for (records in tables.groupBy { it.id }.values) {
                     val item = records.first()
                     val courseId = courseDao.insert(
@@ -397,14 +403,21 @@ class MainRouteViewModel(val database: AppDatabase) :
                             isExaminable = item.classType == "考试"
                         )
                     )
-                    recordDao.insertAll(records.map {
+                    if (item.name !in courseIdByName) courseIdByName[item.name] = courseId
+                    recordDao.insertAll(records.map { (val startTime, val endTime) ->
                         CourseRecordEntity(
                             courseId = courseId,
-                            startTime = it.startTime,
-                            endTime = it.endTime
+                            startTime = startTime,
+                            endTime = endTime
                         )
                     })
                 }
+                examNotificationDao.insertAll(
+                    items = examNotifications.mapNotNull { notification ->
+                        val courseId = courseIdByName[notification.name] ?: return@mapNotNull null
+                        notification.toEntity(courseId)
+                    }
+                )
 
                 LightSyncTask.store.updateData { it.copy(appSyncSuccessTime = Clock.System.now()) }
             }
@@ -609,6 +622,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         AppGymMMKV.clear()
 
         database.examDao().clear()
+        database.examNotificationDao().clear()
         database.gpaSummaryDao().clear()
         database.gpaDao().clear()
         database.courseDao().clearAll()
