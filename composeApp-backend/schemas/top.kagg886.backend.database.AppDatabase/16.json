@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 16,
-    "identityHash": "c0bc2a4ed3139cbcd24249ccda4db6d1",
+    "identityHash": "0dceff971b112b39cbcbe30b30e0693a",
     "entities": [
       {
         "tableName": "exams",
@@ -113,7 +113,7 @@
       },
       {
         "tableName": "exam_notifications",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `courseId` INTEGER NOT NULL, `year` TEXT NOT NULL, `semester` TEXT NOT NULL, `examName` TEXT NOT NULL, `room` TEXT NOT NULL, `isRetake` INTEGER NOT NULL, `startTime` TEXT NOT NULL, `endTime` TEXT NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `courseId` INTEGER NOT NULL, `year` TEXT NOT NULL, `semester` TEXT NOT NULL, `examName` TEXT NOT NULL, `room` TEXT NOT NULL, `isRetake` INTEGER NOT NULL, `startTime` INTEGER NOT NULL, `endTime` INTEGER NOT NULL, PRIMARY KEY(`id`), FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )",
         "fields": [
           {
             "fieldPath": "id",
@@ -160,13 +160,13 @@
           {
             "fieldPath": "startTime",
             "columnName": "startTime",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           },
           {
             "fieldPath": "endTime",
             "columnName": "endTime",
-            "affinity": "TEXT",
+            "affinity": "INTEGER",
             "notNull": true
           }
         ],
@@ -1069,7 +1069,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c0bc2a4ed3139cbcd24249ccda4db6d1')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '0dceff971b112b39cbcbe30b30e0693a')"
     ]
   }
 }

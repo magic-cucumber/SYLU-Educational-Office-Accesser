@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -211,20 +212,9 @@ fun ExamListContent(
     modifier: Modifier = Modifier,
     onExamItemClicked: (ExamEntity) -> Unit,
 ) {
-    if (state?.entity?.isEmpty() == true) {
-        ErrorPage(
-            icon = {
-                Icon(
-                    imageVector = Icons.Default.Info,
-                    contentDescription = "Info",
-                    modifier = Modifier.size(80.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = { Text("没有考试") },
-            message = { Text("点击菜单按钮以弹出筛选框") },
-            modifier = modifier.fillMaxSize(),
-        )
+    val notifications = state?.notifications.orEmpty()
+    if (state != null && state.entity.isEmpty() && notifications.isEmpty()) {
+        ExamEmptySection(modifier = modifier.fillMaxSize())
         return
     }
     val layoutType = currentLayoutType()
@@ -232,14 +222,111 @@ fun ExamListContent(
     val lazyListState = remember(state) {
         state?.lazyListState ?: LazyListState()
     }
+
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val expandedWithNotifications = !layoutType.isNavigationBar && maxWidth >= 720.dp && notifications.isNotEmpty()
+        if (expandedWithNotifications) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                BoxWithConstraints(Modifier.weight(1.65f).fillMaxHeight()) {
+                    val twoColumns = maxWidth >= 680.dp
+                    if (state?.entity?.isEmpty() == true) {
+                        ExamEmptySection(
+                            modifier = Modifier.fillMaxSize().padding(16.dp)
+                        )
+                    } else {
+                        ExamEntityList(
+                            entities = state?.entity ?: List(6) { null },
+                            twoColumns = twoColumns,
+                            lazyListState = lazyListState,
+                            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 8.dp, bottom = 16.dp),
+                            onExamItemClicked = onExamItemClicked,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    contentPadding = PaddingValues(start = 8.dp, top = 16.dp, end = 16.dp, bottom = 16.dp)
+                ) {
+                    items(notifications, key = { it.id }) { notification ->
+                        ExamNotificationItem(
+                            notification = notification,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+            return@BoxWithConstraints
+        }
+
+        LazyColumn(
+            state = lazyListState,
+            modifier = Modifier.fillMaxSize().miuiLongShotSupport(lazyListState),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            if (notifications.isNotEmpty()) {
+                item(key = "exam-notifications-section") {
+                    ExamNotificationSection(
+                        notifications = notifications,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+
+            if (state?.entity?.isEmpty() == true) {
+                item(key = "exam-empty-section") {
+                    ExamEmptySection(
+                        modifier = Modifier.fillMaxWidth().fillParentMaxHeight(0.72f)
+                    )
+                }
+                return@LazyColumn
+            }
+
+            val entities = state?.entity ?: List(6) { null }
+            if (layoutType.isNavigationBar) {
+                items(entities) { exam ->
+                    ExamItem(
+                        exam = exam,
+                        modifier = Modifier.fillMaxWidth(),
+                        onExamItemClicked = onExamItemClicked
+                    )
+                }
+                return@LazyColumn
+            }
+
+            items(entities.chunked(2)) { exam ->
+                ExamTwoColumnRow(
+                    exams = exam,
+                    onExamItemClicked = onExamItemClicked
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExamEntityList(
+    entities: List<ExamEntity?>,
+    twoColumns: Boolean,
+    lazyListState: LazyListState,
+    contentPadding: PaddingValues,
+    onExamItemClicked: (ExamEntity) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     LazyColumn(
         state = lazyListState,
-        modifier = modifier.fillMaxWidth().miuiLongShotSupport(lazyListState),
+        modifier = modifier.miuiLongShotSupport(lazyListState),
         verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(16.dp)
+        contentPadding = contentPadding
     ) {
-        if (layoutType.isNavigationBar) {
-            items(state?.entity ?: List(6) { null }) { exam ->
+        if (!twoColumns) {
+            items(entities) { exam ->
                 ExamItem(
                     exam = exam,
                     modifier = Modifier.fillMaxWidth(),
@@ -249,29 +336,161 @@ fun ExamListContent(
             return@LazyColumn
         }
 
-        items((state?.entity ?: List(6) { null }).chunked(2)) { exam ->
-            Row(
-                Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                verticalAlignment = Alignment.CenterVertically
+        items(entities.chunked(2)) { exam ->
+            ExamTwoColumnRow(
+                exams = exam,
+                onExamItemClicked = onExamItemClicked
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExamTwoColumnRow(
+    exams: List<ExamEntity?>,
+    onExamItemClicked: (ExamEntity) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ExamItem(
+            exam = exams[0],
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            onExamItemClicked = onExamItemClicked
+        )
+
+        if (exams.size == 1) {
+            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.weight(1f))
+            return@Row
+        }
+        Spacer(Modifier.width(12.dp))
+
+        ExamItem(
+            exam = exams[1],
+            modifier = Modifier.weight(1f).fillMaxHeight(),
+            onExamItemClicked = onExamItemClicked
+        )
+    }
+}
+
+@Composable
+private fun ExamEmptySection(
+    modifier: Modifier = Modifier,
+) {
+    ErrorPage(
+        icon = {
+            Icon(
+                imageVector = Icons.Default.Info,
+                contentDescription = "Info",
+                modifier = Modifier.size(80.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        },
+        title = { Text("没有考试") },
+        message = { Text("点击菜单按钮以弹出筛选框") },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun ExamNotificationSection(
+    notifications: List<ExamNotificationItemBean>,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(0.dp),
+        modifier = modifier
+    ) {
+        items(notifications, key = { it.id }) { notification ->
+            ExamNotificationItem(
+                notification = notification,
+                modifier = Modifier.width(240.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun ExamNotificationItem(
+    notification: ExamNotificationItemBean,
+    modifier: Modifier = Modifier,
+) {
+    ElevatedCard(
+        modifier = modifier,
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.elevatedCardColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(8.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                contentColor = MaterialTheme.colorScheme.onSecondary
             ) {
-                ExamItem(
-                    exam = exam[0],
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onExamItemClicked = onExamItemClicked
-                )
-
-                if (exam.size == 1) {
-                    Spacer(Modifier.width(12.dp))
-                    Spacer(Modifier.weight(1f))
-                    return@Row
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Event,
+                        contentDescription = "考试提醒",
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
-                Spacer(Modifier.width(12.dp))
+            }
 
-                ExamItem(
-                    exam = exam[1],
-                    modifier = Modifier.weight(1f).fillMaxHeight(),
-                    onExamItemClicked = onExamItemClicked
-                )
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    Text(
+                        text = notification.courseName,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Text(
+                        text = notification.room,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Schedule,
+                        contentDescription = "考试时间",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Text(
+                        text = notification.examTimeText,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.onSecondaryContainer,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

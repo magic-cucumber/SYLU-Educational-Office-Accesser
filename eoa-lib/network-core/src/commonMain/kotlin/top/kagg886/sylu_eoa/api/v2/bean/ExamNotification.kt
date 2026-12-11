@@ -1,7 +1,7 @@
 package top.kagg886.sylu_eoa.api.v2.bean
 
-import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
+import kotlin.time.Instant
 
 /**
  * ================================================
@@ -32,7 +32,7 @@ data class ExamNotification(
     // 重修标记
     val isRetake: Boolean,
     // 考试开始时间
-    val startTime: LocalDateTime,
+    val startTime: Instant,
     // 考试结束时间
-    val endTime: LocalDateTime,
+    val endTime: Instant,
 )

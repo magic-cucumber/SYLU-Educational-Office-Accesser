@@ -1,8 +1,6 @@
 package top.kagg886.eoa.pages.main.home.exam.list
 
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.material3.DrawerState
-import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -12,6 +10,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atTime
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.annotation.OrbitExperimental
 import org.orbitmvi.orbit.compose.collectAsState
@@ -23,8 +25,9 @@ import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.pages.main.MainRouteViewState
 import top.kagg886.eoa.pages.main.home.exam.list.content.*
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
-import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.sylu_eoa.api.v2.bean.TERM_ALL_PICKER
+import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 
 /**
  * ================================================
@@ -61,6 +64,7 @@ class ExamListViewModel(
     private val syncState: MainRouteViewState
 ) : BaseViewModel<ExamListState, ExamListSideEffect>(name = "ExamListViewModel", initial = ExamListState.Loading) {
     private val examDao = database.examDao()
+    private val examNotificationDao = database.examNotificationDao()
 
 
 
@@ -184,6 +188,42 @@ class ExamListViewModel(
                 selectSemester.semesterCode.ifEmpty { null },
             )
 
+            val notification = when {
+                selectYear.first.yearCode == picker.default.asTerm().xnm && selectSemester.semesterCode == picker.default.asTerm().xqm -> {
+                    val timeZone = TimeZone.currentSystemDefault()
+                    val start = Clock.System.now()
+                    // 一个月后 或 学期结束
+                    val end = minOf(
+                        a = AppSyncMMKV.calender!!.end.atTime(0, 0).toInstant(timeZone).plus(1.days),
+                        b = start.plus(30.days).toLocalDateTime(timeZone).date.atTime(0, 0).toInstant(timeZone)
+                    )
+                    examNotificationDao.getAllWithCourse(
+                        year = picker.default.asTerm().xnm,
+                        semester = picker.default.asTerm().xqm,
+                        startTime = start,
+                        endTime = end,
+                    ).mapNotNull { (val course, val notification) ->
+                        val examTimeText = formatExamNotificationTime(
+                            startTime = notification.startTime,
+                            now = start,
+                            timeZone = timeZone,
+                        ) ?: return@mapNotNull null
+
+                        ExamNotificationItemBean(
+                            id = notification.id,
+                            courseName = course.name,
+                            room = notification.room.ifBlank { "待定" },
+                            examTimeText = examTimeText,
+                        )
+                    }
+                }
+
+                else -> {
+                    logger.w("current select year is not default, hidden the notifications.")
+                    emptyList()
+                }
+            }
+
 
             reduce {
                 ExamListState.Success(
@@ -191,6 +231,7 @@ class ExamListViewModel(
                     passFilter = type,
                     degreeFilter = degree,
                     entity = list,
+                    notifications = notification,
                     selector = terms,
                     currentYearIndex = year,
                     currentTermIndex = term,
@@ -211,6 +252,7 @@ sealed interface ExamListState {
         val passFilter: PassFilter,
         val degreeFilter: DegreeFilter,
         val entity: List<ExamEntity>,
+        val notifications: List<ExamNotificationItemBean>,
         val selector: List<Pair<YearSelectBean, List<TermSelectBean>>>,
 
         val currentYearIndex: Int,

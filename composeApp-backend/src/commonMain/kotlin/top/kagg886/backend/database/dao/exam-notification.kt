@@ -2,9 +2,9 @@ package top.kagg886.backend.database.dao
 
 import androidx.room3.*
 import kotlinx.coroutines.flow.Flow
-import kotlinx.datetime.LocalDateTime
 import top.kagg886.backend.database.converters.TimeConverter
 import top.kagg886.sylu_eoa.api.v2.bean.ExamNotification
+import kotlin.time.Instant
 
 /**
  * ================================================
@@ -36,8 +36,8 @@ data class ExamNotificationEntity(
     val examName: String,
     val room: String,
     val isRetake: Boolean,
-    val startTime: LocalDateTime,
-    val endTime: LocalDateTime,
+    val startTime: Instant,
+    val endTime: Instant,
 )
 
 data class CourseAndExamNotification(
@@ -117,12 +117,16 @@ interface ExamNotificationDao {
         JOIN exam_notifications en ON en.courseId = c.id
         WHERE (:year IS NULL OR en.year = :year)
           AND (:semester IS NULL OR en.semester = :semester)
+          AND (:startTime IS NULL OR en.startTime > :startTime)
+          AND (:endTime IS NULL OR en.endTime < :endTime)
         ORDER BY en.startTime ASC
         """
     )
     suspend fun getAllWithCourse(
         year: String? = null,
         semester: String? = null,
+        startTime: Instant? = null,
+        endTime: Instant? = null,
     ): List<CourseAndExamNotification>
 
     @Query(
@@ -151,12 +155,16 @@ interface ExamNotificationDao {
         JOIN exam_notifications en ON en.courseId = c.id
         WHERE (:year IS NULL OR en.year = :year)
           AND (:semester IS NULL OR en.semester = :semester)
+          AND (:startTime IS NULL OR en.startTime > :startTime)
+          AND (:endTime IS NULL OR en.endTime < :endTime)
         ORDER BY en.startTime ASC
         """
     )
     fun getAllWithCourseFlow(
         year: String? = null,
         semester: String? = null,
+        startTime: Instant? = null,
+        endTime: Instant? = null,
     ): Flow<List<CourseAndExamNotification>>
 
     @Query(
@@ -188,8 +196,8 @@ interface ExamNotificationDao {
         """
     )
     suspend fun getCoursesWithNotificationInfo(
-        start: LocalDateTime,
-        end: LocalDateTime,
+        start: Instant,
+        end: Instant,
     ): List<CourseAndExamNotification>
 
     @Query(
@@ -221,8 +229,8 @@ interface ExamNotificationDao {
         """
     )
     fun getCoursesWithNotificationInfoFlow(
-        start: LocalDateTime,
-        end: LocalDateTime,
+        start: Instant,
+        end: Instant,
     ): Flow<List<CourseAndExamNotification>>
 
     @Query(

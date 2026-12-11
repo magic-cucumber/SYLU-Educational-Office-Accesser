@@ -16,8 +16,10 @@ import kotlinx.datetime.DateTimeUnit
 import kotlin.time.Clock
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlinx.datetime.atTime
 import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -422,6 +424,7 @@ internal class EOAHTMLClient : EOAClient {
             }
         ).body<InternalExamNotificationReturn>()
 
+        val examTimeZone = TimeZone.of("Asia/Shanghai")
         return doc.items.map { item ->
             val date = LocalDate.parse(item.examTime.substringBefore("("))
             (val start = first, val end = second) = item.examTime.substringAfter("(")
@@ -439,8 +442,8 @@ internal class EOAHTMLClient : EOAClient {
                 credit = item.credit,
                 room = item.room.ifBlank { item.roomCode },
                 isRetake = item.retakeFlag == "是",
-                startTime = date.atTime(LocalTime.parse(start)),
-                endTime = date.atTime(LocalTime.parse(end)),
+                startTime = date.atTime(LocalTime.parse(start)).toInstant(examTimeZone),
+                endTime = date.atTime(LocalTime.parse(end)).toInstant(examTimeZone),
             )
         }
     }

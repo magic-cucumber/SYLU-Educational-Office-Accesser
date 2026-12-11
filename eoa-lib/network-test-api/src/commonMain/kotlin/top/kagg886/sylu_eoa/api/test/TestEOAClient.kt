@@ -17,11 +17,64 @@ import kotlin.time.ExperimentalTime
 import kotlin.uuid.Uuid
 
 internal class TestEOAClient : EOAClient {
+    private val timeZone = TimeZone.currentSystemDefault()
+
     @OptIn(ExperimentalTime::class)
-    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val today = Clock.System.now().toLocalDateTime(timeZone).date
     val todayWeekMonday = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
 
     val mills = 1.seconds
+
+    private val defaultYear = "${today.year}"
+    private val defaultSemester = "1"
+
+    private val defaultCalendar = SchoolCalender(
+        start = todayWeekMonday.minus(7, DateTimeUnit.WEEK),
+        end = todayWeekMonday.plus(7, DateTimeUnit.WEEK),
+        holidays = listOf(todayWeekMonday)
+    )
+
+    private val dayPeriods: Map<Int, Pair<LocalTime, LocalTime>> = mapOf(
+        1 to (LocalTime.parse("08:00") to LocalTime.parse("08:45")),
+        2 to (LocalTime.parse("08:55") to LocalTime.parse("09:40")),
+        3 to (LocalTime.parse("10:00") to LocalTime.parse("10:45")),
+        4 to (LocalTime.parse("10:55") to LocalTime.parse("11:40")),
+        5 to (LocalTime.parse("13:00") to LocalTime.parse("13:45")),
+        6 to (LocalTime.parse("13:55") to LocalTime.parse("14:40")),
+        7 to (LocalTime.parse("14:50") to LocalTime.parse("15:35")),
+        8 to (LocalTime.parse("15:45") to LocalTime.parse("16:30")),
+        9 to (LocalTime.parse("16:40") to LocalTime.parse("17:25")),
+        10 to (LocalTime.parse("17:35") to LocalTime.parse("18:20")),
+        11 to (LocalTime.parse("19:30") to LocalTime.parse("20:15")),
+        12 to (LocalTime.parse("20:25") to LocalTime.parse("21:10")),
+    )
+
+    private val examTimeSlots: List<Pair<LocalTime, LocalTime>> = listOf(
+        LocalTime.parse("09:00") to LocalTime.parse("11:00"),
+        LocalTime.parse("13:30") to LocalTime.parse("15:30"),
+        LocalTime.parse("16:00") to LocalTime.parse("18:00"),
+    )
+
+    private data class CourseTemplate(
+        val id: String = Uuid.random().toString(),
+        val name: String,
+        val teacher: String,
+        val room: String,
+        val college: String,
+        val score: String,
+        val classType: String,
+        val isDegreeProgram: Boolean,
+        val dayOfWeek: Int,
+        val weeks: IntRange,
+        val schedule: Schedule,
+    )
+
+    private val courseTemplates: List<CourseTemplate> = buildCourseTemplates()
+    private val defaultClassTables: List<ClassTable> = generateClassTables(defaultCalendar.start)
+    private val defaultExamNotifications: List<ExamNotification> = generateExamNotifications(
+        year = defaultYear,
+        semester = defaultSemester,
+    )
 
 
     override var username: String = ""
@@ -54,11 +107,7 @@ internal class TestEOAClient : EOAClient {
 
     override suspend fun getSchoolCalender(): SchoolCalender {
         delay(mills)
-        return SchoolCalender(
-            start = todayWeekMonday.minus(7, DateTimeUnit.WEEK),
-            end = todayWeekMonday.plus(7, DateTimeUnit.WEEK),
-            holidays = listOf(todayWeekMonday)
-        )
+        return defaultCalendar
     }
 
     override suspend fun getAllAvailableTerms(): TermResult {
@@ -176,52 +225,12 @@ internal class TestEOAClient : EOAClient {
     override suspend fun getExamNotifications(picker: TermPicker): List<ExamNotification> {
         delay(mills)
         val term = picker.asTerm()
-        val year = term.xnm.ifBlank { "${today.year}" }
-        val semester = term.xqm.ifBlank { "3" }
-        return listOf(
-            ExamNotification(
-                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-高等数学A1-C0900001-01",
-                year = year,
-                semester = semester,
-                courseId = "C0900001",
-                name = "高等数学A1",
-                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
-                college = "理学院",
-                credit = "5.0",
-                room = "A-122",
-                isRetake = false,
-                startTime = today.plus(DatePeriod(days = 3)).atTime(12, 30),
-                endTime = today.plus(DatePeriod(days = 3)).atTime(14, 30),
-            ),
-            ExamNotification(
-                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-工程制图B-P0100003-02",
-                year = year,
-                semester = semester,
-                courseId = "P0100003",
-                name = "工程制图B",
-                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
-                college = "机械工程学院",
-                credit = "3.5",
-                room = "A-203",
-                isRetake = false,
-                startTime = today.plus(DatePeriod(days = 2)).atTime(15, 0),
-                endTime = today.plus(DatePeriod(days = 2)).atTime(17, 0),
-            ),
-            ExamNotification(
-                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-大学外语1-C0700001-03",
-                year = year,
-                semester = semester,
-                courseId = "C0700001",
-                name = "大学外语1",
-                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
-                college = "外国语学院",
-                credit = "3.0",
-                room = "A-121",
-                isRetake = false,
-                startTime = today.plus(DatePeriod(days = 1)).atTime(12, 30),
-                endTime = today.plus(DatePeriod(days = 1)).atTime(14, 30),
-            ),
-        )
+        val year = term.xnm.ifBlank { defaultYear }
+        val semester = term.xqm.ifBlank { defaultSemester }
+        if (year == defaultYear && semester == defaultSemester) {
+            return defaultExamNotifications
+        }
+        return generateExamNotifications(year = year, semester = semester)
     }
 
     private sealed interface Schedule {
@@ -253,375 +262,381 @@ internal class TestEOAClient : EOAClient {
         if (password == "captcha") {
             val client = captchaHandler?.invoke(avatar)
             if (client != "YAY5BN") {
-                getClassTable(picker,firstDay)
+                return getClassTable(picker, firstDay)
             }
         }
         if (password == "failed") {
             throw Throwable("异常")
         }
         delay(mills)
-        data class Template(
-            val id: String = Uuid.random().toString(),
-            val name: String,
-            val teacher: String,
-            val room: String,
-            val score: String,
-            val classType: String,
-            val isDegreeProgram: Boolean,
-            val dayOfWeek: Int,
-            val weeks: IntRange,
-            val schedule: Schedule,
+
+        val tables = if (firstDay == defaultCalendar.start) {
+            defaultClassTables
+        } else {
+            generateClassTables(firstDay)
+        }
+
+        return ClassReturn(
+            extend = emptyList(),
+            tables = tables,
         )
+    }
 
-        fun getTimeByLessonNumber(
-            lessonNumber: Int,
-        ): Pair<LocalTime, LocalTime> =
-            when (lessonNumber) {
-                1 -> LocalTime.parse("08:00") to LocalTime.parse("08:45")
-                2 -> LocalTime.parse("08:55") to LocalTime.parse("09:40")
-                3 -> LocalTime.parse("10:00") to LocalTime.parse("10:45")
-                4 -> LocalTime.parse("10:55") to LocalTime.parse("11:40")
+    override suspend fun getDayPeriod(): Map<Int, Pair<LocalTime, LocalTime>> = dayPeriods
 
-                5 -> LocalTime.parse("13:00") to LocalTime.parse("13:45")
-                6 -> LocalTime.parse("13:55") to LocalTime.parse("14:40")
-                7 -> LocalTime.parse("14:50") to LocalTime.parse("15:35")
-                8 -> LocalTime.parse("15:45") to LocalTime.parse("16:30")
-                9 -> LocalTime.parse("16:40") to LocalTime.parse("17:25")
-                10 -> LocalTime.parse("17:35") to LocalTime.parse("18:20")
+    private fun getTimeByLessonNumber(
+        lessonNumber: Int,
+    ): Pair<LocalTime, LocalTime> =
+        dayPeriods[lessonNumber] ?: error("No such lesson: $lessonNumber")
 
-                11 -> LocalTime.parse("19:30") to LocalTime.parse("20:15")
-                12 -> LocalTime.parse("20:25") to LocalTime.parse("21:10")
+    private fun buildCourseTemplates(): List<CourseTemplate> = listOf(
+        /*
+         * 星期一
+         *
+         * 08:00 ───── 高数 ───── 09:40
+         *
+         *          10:00 ── 线代 ── 11:40
+         *
+         * 13:55 ─ 数据结构 ─ 15:35
+         *
+         *                16:10 ─ 学术讲座 ─ 17:30
+         */
 
-                else -> error("No such lesson: $lessonNumber")
-            }
+        CourseTemplate(
+            name = "高等数学",
+            teacher = "张教授",
+            room = "教学楼A101",
+            college = "理学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 1,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(1..2),
+        ),
+        CourseTemplate(
+            name = "线性代数",
+            teacher = "陈教授",
+            room = "教学楼A103",
+            college = "理学院",
+            score = "3.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 1,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(3..4),
+        ),
+        CourseTemplate(
+            name = "数据结构",
+            teacher = "刘教授",
+            room = "计算机楼B202",
+            college = "信息科学与工程学院",
+            score = "3.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 1,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(6..7),
+        ),
 
-        val templates = listOf(
-            /*
-             * 星期一
-             *
-             * 08:00 ───── 高数 ───── 09:40
-             *
-             *          10:00 ── 线代 ── 11:40
-             *
-             * 13:55 ─ 数据结构 ─ 15:35
-             *
-             *                16:10 ─ 学术讲座 ─ 17:30
-             */
-
-            Template(
-                name = "高等数学",
-                teacher = "张教授",
-                room = "教学楼A101",
-                score = "4.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 1,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(1..2),
+        // 隔周讲座，故意使用非标准节次。
+        CourseTemplate(
+            name = "学术前沿讲座",
+            teacher = "王教授",
+            room = "报告厅",
+            college = "信息科学与工程学院",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 1,
+            weeks = 2..15,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("16:10"),
+                endTime = LocalTime.parse("17:30"),
             ),
-            Template(
-                name = "线性代数",
-                teacher = "陈教授",
-                room = "教学楼A103",
-                score = "3.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 1,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(3..4),
+        ),
+
+        /*
+         * 星期二
+         *
+         * 08:55 ─ 程序设计 ─ 10:45
+         *
+         *              10:30 ─ 软件工程讨论 ─ 11:50
+         *
+         * 13:00 ─ 算法设计 ─ 14:40
+         *
+         *                 15:45 ─ 实验 ─ 17:25
+         */
+
+        CourseTemplate(
+            name = "程序设计",
+            teacher = "王教授",
+            room = "计算机楼B201",
+            college = "信息科学与工程学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 2,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(2..3),
+        ),
+
+        // 与程序设计末尾产生一点真实的调课冲突。
+        CourseTemplate(
+            name = "软件工程讨论",
+            teacher = "孙教授",
+            room = "教学楼D102",
+            college = "信息科学与工程学院",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 2,
+            weeks = 4..12,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("10:30"),
+                endTime = LocalTime.parse("11:50"),
             ),
-            Template(
-                name = "数据结构",
-                teacher = "刘教授",
-                room = "计算机楼B202",
-                score = "3.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 1,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(6..7),
+        ),
+
+        CourseTemplate(
+            name = "算法设计",
+            teacher = "刘教授",
+            room = "计算机楼B202",
+            college = "信息科学与工程学院",
+            score = "3.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 2,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(5..6),
+        ),
+        CourseTemplate(
+            name = "数据结构实验",
+            teacher = "陈教授",
+            room = "实验室B301",
+            college = "信息科学与工程学院",
+            score = "2.0",
+            classType = "考查",
+            isDegreeProgram = true,
+            dayOfWeek = 2,
+            weeks = 1..14,
+            schedule = Schedule.Fixed(8..9),
+        ),
+
+        /*
+         * 星期三
+         *
+         * 上午稍微轻一些。
+         *
+         * 08:00 ─ 大学英语 ─ 09:40
+         *
+         *             10:55 ─ 大学物理 ─ 13:45
+         *
+         *                       14:50 ─ 创新创业 ─ 16:10
+         *
+         * 19:30 ─ ACM训练 ─ 21:10
+         */
+
+        CourseTemplate(
+            name = "大学英语",
+            teacher = "周老师",
+            room = "外语楼C301",
+            college = "外国语学院",
+            score = "2.0",
+            classType = "考试",
+            isDegreeProgram = false,
+            dayOfWeek = 3,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(1..2),
+        ),
+
+        // 从上午后段延续到下午第一节，制造更明显的时间错落。
+        CourseTemplate(
+            name = "大学物理",
+            teacher = "周教授",
+            room = "理科楼C201",
+            college = "理学院",
+            score = "3.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 3,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(4..5),
+        ),
+
+        CourseTemplate(
+            name = "创新创业",
+            teacher = "杨老师",
+            room = "教学楼C105",
+            college = "创新创业学院",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 3,
+            weeks = 3..12,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("14:50"),
+                endTime = LocalTime.parse("16:10"),
             ),
+        ),
 
-            // 隔周讲座，故意使用非标准节次。
-            Template(
-                name = "学术前沿讲座",
-                teacher = "王教授",
-                room = "报告厅",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 1,
-                weeks = 2..15,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("16:10"),
-                    endTime = LocalTime.parse("17:30"),
-                ),
+        CourseTemplate(
+            name = "ACM训练",
+            teacher = "赵老师",
+            room = "机房B401",
+            college = "信息科学与工程学院",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 3,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(11..12),
+        ),
+
+        /*
+         * 星期四
+         *
+         * 不再出现 1~10 节这种不真实超长课程。
+         *
+         * 08:00 ─ 电子技术 ─ 10:45
+         *
+         *              10:30 ─ 体育 ─ 11:50
+         *
+         * 13:55 ─ 工程训练 ─ 16:30
+         *
+         *                       17:00 ─ 就业指导 ─ 18:10
+         */
+
+        CourseTemplate(
+            name = "电子技术",
+            teacher = "吴教授",
+            room = "教学楼E201",
+            college = "自动化与电气工程学院",
+            score = "3.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 4,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(1..3),
+        ),
+
+        // 体育课时间通常比普通理论课更自由。
+        CourseTemplate(
+            name = "体育",
+            teacher = "赵教练",
+            room = "体育馆",
+            college = "体育部",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 4,
+            weeks = 1..16,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("10:30"),
+                endTime = LocalTime.parse("11:50"),
             ),
+        ),
 
-            /*
-             * 星期二
-             *
-             * 08:55 ─ 程序设计 ─ 10:45
-             *
-             *              10:30 ─ 软件工程讨论 ─ 11:50
-             *
-             * 13:00 ─ 算法设计 ─ 14:40
-             *
-             *                 15:45 ─ 实验 ─ 17:25
-             */
+        CourseTemplate(
+            name = "工程训练",
+            teacher = "郑老师",
+            room = "工程中心",
+            college = "机械工程学院",
+            score = "2.0",
+            classType = "考查",
+            isDegreeProgram = true,
+            dayOfWeek = 4,
+            weeks = 1..12,
+            schedule = Schedule.Fixed(6..8),
+        ),
 
-            Template(
-                name = "程序设计",
-                teacher = "王教授",
-                room = "计算机楼B201",
-                score = "4.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 2,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(2..3),
+        CourseTemplate(
+            name = "就业指导",
+            teacher = "钱老师",
+            room = "教学楼E102",
+            college = "招生就业处",
+            score = "1.0",
+            classType = "考查",
+            isDegreeProgram = false,
+            dayOfWeek = 4,
+            weeks = 6..14,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("17:00"),
+                endTime = LocalTime.parse("18:10"),
             ),
+        ),
 
-            // 与程序设计末尾产生一点真实的调课冲突。
-            Template(
-                name = "软件工程讨论",
-                teacher = "孙教授",
-                room = "教学楼D102",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 2,
-                weeks = 4..12,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("10:30"),
-                    endTime = LocalTime.parse("11:50"),
-                ),
+        /*
+         * 星期五
+         *
+         * 08:55 ─ 操作系统 ─ 10:45
+         *
+         *                10:55 ─ 数据库 ─ 13:45
+         *
+         * 14:50 ─ 计算机网络 ─ 16:30
+         *
+         *                    17:20 ─ AI导论 ─ 18:35
+         */
+
+        CourseTemplate(
+            name = "操作系统",
+            teacher = "徐教授",
+            room = "计算机楼F201",
+            college = "信息科学与工程学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 5,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(2..3),
+        ),
+
+        // 午前到午后的错落。
+        CourseTemplate(
+            name = "数据库原理",
+            teacher = "高教授",
+            room = "计算机楼F203",
+            college = "信息科学与工程学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 5,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(4..5),
+        ),
+
+        CourseTemplate(
+            name = "计算机网络",
+            teacher = "胡教授",
+            room = "计算机楼F202",
+            college = "信息科学与工程学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 5,
+            weeks = 1..16,
+            schedule = Schedule.Fixed(7..8),
+        ),
+
+        CourseTemplate(
+            name = "人工智能导论",
+            teacher = "林教授",
+            room = "计算机楼F301",
+            college = "信息科学与工程学院",
+            score = "2.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 5,
+            weeks = 5..16,
+            schedule = Schedule.Floating(
+                startTime = LocalTime.parse("17:20"),
+                endTime = LocalTime.parse("18:35"),
             ),
+        ),
+    )
 
-            Template(
-                name = "算法设计",
-                teacher = "刘教授",
-                room = "计算机楼B202",
-                score = "3.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 2,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(5..6),
-            ),
-            Template(
-                name = "数据结构实验",
-                teacher = "陈教授",
-                room = "实验室B301",
-                score = "2.0",
-                classType = "考查",
-                isDegreeProgram = true,
-                dayOfWeek = 2,
-                weeks = 1..14,
-                schedule = Schedule.Fixed(8..9),
-            ),
-
-            /*
-             * 星期三
-             *
-             * 上午稍微轻一些。
-             *
-             * 08:00 ─ 大学英语 ─ 09:40
-             *
-             *             10:55 ─ 大学物理 ─ 13:45
-             *
-             *                       14:50 ─ 创新创业 ─ 16:10
-             *
-             * 19:30 ─ ACM训练 ─ 21:10
-             */
-
-            Template(
-                name = "大学英语",
-                teacher = "周老师",
-                room = "外语楼C301",
-                score = "2.0",
-                classType = "考试",
-                isDegreeProgram = false,
-                dayOfWeek = 3,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(1..2),
-            ),
-
-            // 从上午后段延续到下午第一节，制造更明显的时间错落。
-            Template(
-                name = "大学物理",
-                teacher = "周教授",
-                room = "理科楼C201",
-                score = "3.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 3,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(4..5),
-            ),
-
-            Template(
-                name = "创新创业",
-                teacher = "杨老师",
-                room = "教学楼C105",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 3,
-                weeks = 3..12,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("14:50"),
-                    endTime = LocalTime.parse("16:10"),
-                ),
-            ),
-
-            Template(
-                name = "ACM训练",
-                teacher = "赵老师",
-                room = "机房B401",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 3,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(11..12),
-            ),
-
-            /*
-             * 星期四
-             *
-             * 不再出现 1~10 节这种不真实超长课程。
-             *
-             * 08:00 ─ 电子技术 ─ 10:45
-             *
-             *              10:30 ─ 体育 ─ 11:50
-             *
-             * 13:55 ─ 工程训练 ─ 16:30
-             *
-             *                       17:00 ─ 就业指导 ─ 18:10
-             */
-
-            Template(
-                name = "电子技术",
-                teacher = "吴教授",
-                room = "教学楼E201",
-                score = "3.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 4,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(1..3),
-            ),
-
-            // 体育课时间通常比普通理论课更自由。
-            Template(
-                name = "体育",
-                teacher = "赵教练",
-                room = "体育馆",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 4,
-                weeks = 1..16,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("10:30"),
-                    endTime = LocalTime.parse("11:50"),
-                ),
-            ),
-
-            Template(
-                name = "工程训练",
-                teacher = "郑老师",
-                room = "工程中心",
-                score = "2.0",
-                classType = "考查",
-                isDegreeProgram = true,
-                dayOfWeek = 4,
-                weeks = 1..12,
-                schedule = Schedule.Fixed(6..8),
-            ),
-
-            Template(
-                name = "就业指导",
-                teacher = "钱老师",
-                room = "教学楼E102",
-                score = "1.0",
-                classType = "考查",
-                isDegreeProgram = false,
-                dayOfWeek = 4,
-                weeks = 6..14,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("17:00"),
-                    endTime = LocalTime.parse("18:10"),
-                ),
-            ),
-
-            /*
-             * 星期五
-             *
-             * 08:55 ─ 操作系统 ─ 10:45
-             *
-             *                10:55 ─ 数据库 ─ 13:45
-             *
-             * 14:50 ─ 计算机网络 ─ 16:30
-             *
-             *                    17:20 ─ AI导论 ─ 18:35
-             */
-
-            Template(
-                name = "操作系统",
-                teacher = "徐教授",
-                room = "计算机楼F201",
-                score = "4.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 5,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(2..3),
-            ),
-
-            // 午前到午后的错落。
-            Template(
-                name = "数据库原理",
-                teacher = "高教授",
-                room = "计算机楼F203",
-                score = "4.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 5,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(4..5),
-            ),
-
-            Template(
-                name = "计算机网络",
-                teacher = "胡教授",
-                room = "计算机楼F202",
-                score = "4.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 5,
-                weeks = 1..16,
-                schedule = Schedule.Fixed(7..8),
-            ),
-
-            Template(
-                name = "人工智能导论",
-                teacher = "林教授",
-                room = "计算机楼F301",
-                score = "2.0",
-                classType = "考试",
-                isDegreeProgram = true,
-                dayOfWeek = 5,
-                weeks = 5..16,
-                schedule = Schedule.Floating(
-                    startTime = LocalTime.parse("17:20"),
-                    endTime = LocalTime.parse("18:35"),
-                ),
-            ),
-        )
-
-        val tables = templates.flatMap { template ->
+    private fun generateClassTables(firstDay: LocalDate): List<ClassTable> =
+        courseTemplates.flatMap { template ->
             template.weeks.map { weekNumber ->
                 val date = firstDay
                     .plus(weekNumber - 1, DateTimeUnit.WEEK)
@@ -653,26 +668,37 @@ internal class TestEOAClient : EOAClient {
             }
         }
 
-        return ClassReturn(
-            extend = emptyList(),
-            tables = tables,
-        )
-    }
+    @OptIn(ExperimentalTime::class)
+    private fun generateExamNotifications(
+        year: String,
+        semester: String,
+    ): List<ExamNotification> {
+        val nextYear = year.toIntOrNull()?.plus(1) ?: year
+        val semesterLabel = if (semester == "2") "二" else "一"
+        val examName = "${year}-${nextYear}学年第${semesterLabel}学期期末考试"
 
-    override suspend fun getDayPeriod(): Map<Int, Pair<LocalTime, LocalTime>> = mapOf(
-        1 to (LocalTime.parse("08:00") to LocalTime.parse("08:45")),
-        2 to (LocalTime.parse("08:55") to LocalTime.parse("09:40")),
-        3 to (LocalTime.parse("10:00") to LocalTime.parse("10:45")),
-        4 to (LocalTime.parse("10:55") to LocalTime.parse("11:40")),
-        5 to (LocalTime.parse("13:00") to LocalTime.parse("13:45")),
-        6 to (LocalTime.parse("13:55") to LocalTime.parse("14:40")),
-        7 to (LocalTime.parse("14:50") to LocalTime.parse("15:35")),
-        8 to (LocalTime.parse("15:45") to LocalTime.parse("16:30")),
-        9 to (LocalTime.parse("16:40") to LocalTime.parse("17:25")),
-        10 to (LocalTime.parse("17:35") to LocalTime.parse("18:20")),
-        11 to (LocalTime.parse("19:30") to LocalTime.parse("20:15")),
-        12 to (LocalTime.parse("20:25") to LocalTime.parse("21:10")),
-    )
+        return courseTemplates
+            .filter { it.classType == "考试" }
+            .mapIndexed { index, course ->
+                val examDate = today.plus(DatePeriod(days = index + 1))
+                val (slotStart, slotEnd) = examTimeSlots[index % examTimeSlots.size]
+                val seq = (index + 1).toString().padStart(2, '0')
+                ExamNotification(
+                    id = "统一-${examName}-${course.name}-${course.id}-${seq}",
+                    year = year,
+                    semester = semester,
+                    courseId = course.id,
+                    name = course.name,
+                    examName = examName,
+                    college = course.college,
+                    credit = course.score,
+                    room = course.room,
+                    isRetake = false,
+                    startTime = examDate.atTime(slotStart).toInstant(timeZone),
+                    endTime = examDate.atTime(slotEnd).toInstant(timeZone),
+                )
+            }
+    }
 
     override suspend fun getGPAScores(): List<GPAScoreSummary> {
         delay(mills)
