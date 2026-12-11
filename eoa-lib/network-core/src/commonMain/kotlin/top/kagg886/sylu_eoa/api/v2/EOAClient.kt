@@ -6,6 +6,7 @@ import top.kagg886.sylu_eoa.api.v2.bean.ClassReturn
 import top.kagg886.sylu_eoa.api.v2.bean.ClassTable
 import top.kagg886.sylu_eoa.api.v2.bean.ExamExportOptions
 import top.kagg886.sylu_eoa.api.v2.bean.ExamItem
+import top.kagg886.sylu_eoa.api.v2.bean.ExamNotification
 import top.kagg886.sylu_eoa.api.v2.bean.GPAScore
 import top.kagg886.sylu_eoa.api.v2.bean.GPAScoreSummary
 import top.kagg886.sylu_eoa.api.v2.bean.SchoolCalender
@@ -66,6 +67,13 @@ interface EOAClient {
      * @return ]
      */
     suspend fun getExamExportSink(term: Term,config: ExamExportOptions): ByteArray
+
+    /**
+     * 获取指定学期的考试安排通知列表
+     * @param picker 要获取考试安排的学期（默认为所有学期）
+     * @return 指定学期的考试安排通知列表
+     */
+    suspend fun getExamNotifications(picker: TermPicker = TERM_ALL_PICKER): List<ExamNotification>
 
     /**
      * 获取指定学期的课程表

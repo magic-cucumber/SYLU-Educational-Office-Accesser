@@ -173,6 +173,57 @@ internal class TestEOAClient : EOAClient {
         )
     }
 
+    override suspend fun getExamNotifications(picker: TermPicker): List<ExamNotification> {
+        delay(mills)
+        val term = picker.asTerm()
+        val year = term.xnm.ifBlank { "${today.year}" }
+        val semester = term.xqm.ifBlank { "3" }
+        return listOf(
+            ExamNotification(
+                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-高等数学A1-C0900001-01",
+                year = year,
+                semester = semester,
+                courseId = "C0900001",
+                name = "高等数学A1",
+                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
+                college = "理学院",
+                credit = "5.0",
+                room = "A-122",
+                isRetake = false,
+                startTime = today.plus(DatePeriod(days = 3)).atTime(12, 30),
+                endTime = today.plus(DatePeriod(days = 3)).atTime(14, 30),
+            ),
+            ExamNotification(
+                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-工程制图B-P0100003-02",
+                year = year,
+                semester = semester,
+                courseId = "P0100003",
+                name = "工程制图B",
+                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
+                college = "机械工程学院",
+                credit = "3.5",
+                room = "A-203",
+                isRetake = false,
+                startTime = today.plus(DatePeriod(days = 2)).atTime(15, 0),
+                endTime = today.plus(DatePeriod(days = 2)).atTime(17, 0),
+            ),
+            ExamNotification(
+                id = "统一-${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试-大学外语1-C0700001-03",
+                year = year,
+                semester = semester,
+                courseId = "C0700001",
+                name = "大学外语1",
+                examName = "${year}-${year.toIntOrNull()?.plus(1) ?: year}学年第一学期期末考试",
+                college = "外国语学院",
+                credit = "3.0",
+                room = "A-121",
+                isRetake = false,
+                startTime = today.plus(DatePeriod(days = 1)).atTime(12, 30),
+                endTime = today.plus(DatePeriod(days = 1)).atTime(14, 30),
+            ),
+        )
+    }
+
     private sealed interface Schedule {
         data class Fixed(
             val periods: IntRange,

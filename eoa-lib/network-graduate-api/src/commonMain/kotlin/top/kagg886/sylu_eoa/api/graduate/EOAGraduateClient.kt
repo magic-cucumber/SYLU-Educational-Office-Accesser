@@ -52,6 +52,7 @@ import top.kagg886.sylu_eoa.api.v2.bean.ClassReturn
 import top.kagg886.sylu_eoa.api.v2.bean.ClassTable
 import top.kagg886.sylu_eoa.api.v2.bean.ExamExportOptions
 import top.kagg886.sylu_eoa.api.v2.bean.ExamItem
+import top.kagg886.sylu_eoa.api.v2.bean.ExamNotification
 import top.kagg886.sylu_eoa.api.v2.bean.GPAScore
 import top.kagg886.sylu_eoa.api.v2.bean.GPAScoreSummary
 import top.kagg886.sylu_eoa.api.v2.bean.SchoolCalender
@@ -496,6 +497,8 @@ internal class EOAGraduateClient : EOAClient {
 
     override suspend fun getExamExportSink(term: Term, config: ExamExportOptions): ByteArray =
         byteArrayOf()
+
+    override suspend fun getExamNotifications(picker: TermPicker): List<ExamNotification> = listOf()
 
 
     override suspend fun getGPAScores(): List<GPAScoreSummary> = listOf()

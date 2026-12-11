@@ -14,6 +14,7 @@ import top.kagg886.util.dataPath
 @Database(
     entities = [
         ExamEntity::class,
+        ExamNotificationEntity::class,
         GPASummaryEntity::class,
         GPAEntity::class,
         CourseEntity::class,
@@ -46,6 +47,7 @@ import top.kagg886.util.dataPath
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun examDao(): ExamDao
+    abstract fun examNotificationDao(): ExamNotificationDao
     abstract fun gpaSummaryDao(): GPASummaryDao
     abstract fun gpaDao(): GPADao
     abstract fun courseDao(): CourseDao

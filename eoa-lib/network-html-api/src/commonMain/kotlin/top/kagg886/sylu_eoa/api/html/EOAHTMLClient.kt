@@ -378,6 +378,73 @@ internal class EOAHTMLClient : EOAClient {
         return resp.body<ByteArray>()
     }
 
+    @OptIn(ExperimentalTime::class)
+    override suspend fun getExamNotifications(picker: TermPicker): List<ExamNotification> {
+        @Serializable
+        data class InternalExamNotification(
+            @SerialName("sjbh") val id: String = "",
+            @SerialName("xnm") val year: String = "",
+            @SerialName("xqm") val semester: String = "",
+            @SerialName("kch") val courseId: String = "",
+            @SerialName("kcmc") val name: String,
+            @SerialName("ksmc") val examName: String = "",
+            @SerialName("kkxy") val college: String = "",
+            @SerialName("xf") val credit: String = "",
+            @SerialName("cdmc") val room: String = "",
+            @SerialName("cdbh") val roomCode: String = "",
+            @SerialName("cxbj") val retakeFlag: String = "否",
+            @SerialName("kssj") val examTime: String,
+        )
+
+        @Serializable
+        data class InternalExamNotificationReturn(
+            val items: List<InternalExamNotification> = emptyList(),
+        )
+
+        val now = Clock.System.now().toEpochMilliseconds().toString()
+        val doc = client.submitForm(
+            url = "kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105",
+            formParameters = Parameters.build {
+                this["xnm"] = picker.asTerm().xnm
+                this["xqm"] = picker.asTerm().xqm
+                this["ksmcdmb_id"] = ""
+                this["kch"] = ""
+                this["kc"] = ""
+                this["ksrq"] = ""
+                this["kkbm_id"] = ""
+                this["_search"] = "false"
+                this["nd"] = now
+                this["queryModel.showCount"] = "1000"
+                this["queryModel.currentPage"] = "1"
+                this["queryModel.sortName"] = " "
+                this["queryModel.sortOrder"] = "asc"
+                this["time"] = now
+            }
+        ).body<InternalExamNotificationReturn>()
+
+        return doc.items.map { item ->
+            val date = LocalDate.parse(item.examTime.substringBefore("("))
+            (val start = first, val end = second) = item.examTime.substringAfter("(")
+                .substringBefore(")")
+                .split("-")
+                .let { it[0] to it[1] }
+            ExamNotification(
+                id = item.id.ifBlank { item.toString().encodeToByteArray().toByteString().md5().hex() },
+                year = item.year,
+                semester = item.semester,
+                courseId = item.courseId,
+                name = item.name,
+                examName = item.examName,
+                college = item.college,
+                credit = item.credit,
+                room = item.room.ifBlank { item.roomCode },
+                isRetake = item.retakeFlag == "是",
+                startTime = date.atTime(LocalTime.parse(start)),
+                endTime = date.atTime(LocalTime.parse(end)),
+            )
+        }
+    }
+
     override suspend fun getClassTable(picker: TermPicker, firstDay: LocalDate): ClassReturn {
         @Serializable
         data class InternalClassTable(
@@ -654,3 +721,4 @@ private fun getTimeByLessonNumber(dt: Int): Pair<LocalTime, LocalTime> {
         else -> throw IllegalStateException("no this class")
     }
 }
+
