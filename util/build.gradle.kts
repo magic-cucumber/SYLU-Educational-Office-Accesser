@@ -29,7 +29,7 @@ kotlin {
     sourceSets {
         commonMain {
             dependencies {
-                api(libs.compose.foundation)
+
                 api(libs.kermit)
                 api(libs.okio)
                 implementation(libs.kmp.zip)

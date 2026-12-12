@@ -269,7 +269,7 @@ class AppModel(private val crash: String) : ViewModel(),
                             buildString {
                                 appendLine("[app-settings]")
                                 appendLine("theme=${AppSettingsMMKV.theme}")
-                                appendLine("color=${AppSettingsMMKV.color}")
+                                appendLine("color=${androidx.compose.ui.graphics.Color(AppSettingsMMKV.color)}")
                                 appendLine("system-widget-radius=${AppSettingsMMKV.systemWidgetRadius}")
                                 appendLine("show-experiment-class=${AppSettingsMMKV.showExperimentClass}")
                                 appendLine("hide-weekend-course=${AppSettingsMMKV.hideWeekendCourse}")

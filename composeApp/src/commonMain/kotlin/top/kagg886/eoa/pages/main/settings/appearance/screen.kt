@@ -25,7 +25,7 @@ import com.mohamedrejeb.compose.dnd.reorder.ReorderableItem
 import com.mohamedrejeb.compose.dnd.reorder.rememberReorderState
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
-import top.kagg886.backend.config.AppSettingsMMKV
+import top.kagg886.eoa.theme.presetColors
 import top.kagg886.backend.config.AppSettingsMMKVType
 import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.component.BackIconButton
@@ -171,7 +171,7 @@ private fun AppearanceSettingsContent(
                 },
                 trailingContent = {
                     Text(
-                        AppSettingsMMKV.presetsColor.entries.find { (_, value) -> value == color }?.key
+                        presetColors.entries.find { (_, value) -> value == color }?.key
                             ?: "自定义",
                         color = color
                     )
@@ -181,7 +181,7 @@ private fun AppearanceSettingsContent(
                             expanded = true,
                             onDismissRequest = { colorDialog = false }
                         ) {
-                            for ((key, builtInColor) in AppSettingsMMKV.presetsColor) {
+                            for ((key, builtInColor) in presetColors) {
                                 var count by remember {
                                     mutableStateOf(0)
                                 }

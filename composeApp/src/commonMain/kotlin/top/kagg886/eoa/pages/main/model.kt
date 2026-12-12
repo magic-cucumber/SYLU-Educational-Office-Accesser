@@ -1,5 +1,7 @@
 package top.kagg886.eoa.pages.main
 
+import top.kagg886.eoa.worker.updateAppleExtensions
+import top.kagg886.eoa.worker.clearAppleExtensions
 import ai.koog.http.client.ktor.KtorKoogHttpClient
 import ai.koog.prompt.executor.clients.openai.OpenAIClientSettings
 import ai.koog.prompt.executor.clients.openai.OpenAILLMClient
@@ -243,6 +245,7 @@ class MainRouteViewModel(val database: AppDatabase) :
                 )
             }
 
+            database.updateAppleExtensions(includeProfile = true)
             if (!LightSyncTask.isRegister() && LightSyncTask.canRegister()) {
                 LightSyncTask.register()
             }
@@ -618,6 +621,7 @@ class MainRouteViewModel(val database: AppDatabase) :
     private suspend fun clear0() {
         AppLoginPropertiesMMKV.clear()
         AppSyncMMKV.clear()
+        clearAppleExtensions()
         AppSecondClassMMKV.clear()
         AppGymMMKV.clear()
 

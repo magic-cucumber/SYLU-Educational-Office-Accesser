@@ -8,6 +8,9 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import com.materialkolor.DynamicMaterialTheme
+import top.kagg886.backend.config.AppSettingsMMKV
+
+val presetColors = AppSettingsMMKV.presetsColor.mapValues { Color(it.value) }
 
 @Composable
 fun AppTheme(

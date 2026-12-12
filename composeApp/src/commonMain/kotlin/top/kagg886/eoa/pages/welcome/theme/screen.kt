@@ -47,7 +47,7 @@ import com.kborowy.colorpicker.config.PickerConfig
 import com.kborowy.colorpicker.config.TrackConfig
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
-import top.kagg886.backend.config.AppSettingsMMKV
+import top.kagg886.eoa.theme.presetColors
 import top.kagg886.backend.config.AppSettingsMMKVType
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.component.BackIconButton
@@ -143,12 +143,12 @@ private fun ColorSection(
             )
         }
 
-        val isCustom = color !in AppSettingsMMKV.presetsColor.values
+        val isCustom = color !in presetColors.values
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            items(AppSettingsMMKV.presetsColor.entries.toList()) { (_, builtInColor) ->
+            items(presetColors.entries.toList()) { (_, builtInColor) ->
                 ColorSwatch(
                     color = builtInColor,
                     selected = color == builtInColor,
@@ -293,4 +293,3 @@ private fun ThemeCard(
         }
     }
 }
-

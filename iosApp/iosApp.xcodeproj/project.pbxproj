@@ -20,13 +20,6 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		5A0000010000000000000001 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = A93A952F29CC810C00F8E227 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = 5AC637732FC28E29002EDA6F;
-			remoteInfo = TodayCourseWidgetExtension;
-		};
 		5AC637812FC28E2A002EDA6F /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = A93A952F29CC810C00F8E227 /* Project object */;
@@ -183,7 +176,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5AC637872FC28E2A002EDA6F /* Build configuration list for PBXNativeTarget "TodayCourseWidgetExtension" */;
 			buildPhases = (
-				5AC637882FC28E2A002EDA6F /* Compile Kotlin Backend */,
 				5AC637702FC28E29002EDA6F /* Sources */,
 				5AC637712FC28E29002EDA6F /* Frameworks */,
 				5AC637722FC28E29002EDA6F /* Resources */,
@@ -206,7 +198,6 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5ADD079B2F0F819700668CD4 /* Build configuration list for PBXNativeTarget "ImageProcessing" */;
 			buildPhases = (
-				F51761BAC2E78ECDD5CDCD50 /* Compile Kotlin */,
 				5ADD07882F0F819700668CD4 /* Sources */,
 				5ADD07892F0F819700668CD4 /* Frameworks */,
 				5ADD078A2F0F819700668CD4 /* Resources */,
@@ -214,7 +205,6 @@
 			buildRules = (
 			);
 			dependencies = (
-				5A0000020000000000000002 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				5ADD078D2F0F819700668CD4 /* ImageProcessing */,
@@ -317,20 +307,6 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		5AC637882FC28E2A002EDA6F /* Compile Kotlin Backend */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Compile Kotlin Backend";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :composeApp-backend:embedAndSignAppleFrameworkForXcode\n";
-		};
 		A9D80A052AAB5CDE006C8738 /* Run Script */ = {
 			isa = PBXShellScriptBuildPhase;
 			buildActionMask = 2147483647;
@@ -347,21 +323,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :composeApp:embedAndSignAppleFrameworkForXcode --stacktrace\n";
-		};
-		F51761BAC2E78ECDD5CDCD50 /* Compile Kotlin */ = {
-			isa = PBXShellScriptBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			inputPaths = (
-			);
-			name = "Compile Kotlin";
-			outputPaths = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-			shellPath = /bin/sh;
-			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :widgetApp:embedAndSignAppleFrameworkForXcode\n";
+			shellScript = "if [ \"YES\" = \"$OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED\" ]; then\n  echo \"Skipping Gradle build task invocation due to OVERRIDE_KOTLIN_BUILD_IDE_SUPPORTED environment variable set to \\\"YES\\\"\"\n  exit 0\nfi\ncd \"$SRCROOT/..\"\n./gradlew :iosApp:bridge:embedAndSignAppleFrameworkForXcode --stacktrace\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -392,11 +354,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		5A0000020000000000000002 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			target = 5AC637732FC28E29002EDA6F /* TodayCourseWidgetExtension */;
-			targetProxy = 5A0000010000000000000001 /* PBXContainerItemProxy */;
-		};
 		5AC637822FC28E2A002EDA6F /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 5AC637732FC28E29002EDA6F /* TodayCourseWidgetExtension */;
@@ -412,6 +369,7 @@
 /* Begin XCBuildConfiguration section */
 		5AC637842FC28E2A002EDA6F /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -419,10 +377,8 @@
 				CODE_SIGN_ENTITLEMENTS = TodayCourseWidget/TodayCourseWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../composeApp-backend/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TodayCourseWidget/Info.plist;
@@ -435,13 +391,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					"\"ComposeAppBackend\"",
-					"-lsqlite3",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios.TodayCourseWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -458,6 +407,7 @@
 		};
 		5AC637852FC28E2A002EDA6F /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -465,10 +415,8 @@
 				CODE_SIGN_ENTITLEMENTS = TodayCourseWidget/TodayCourseWidget.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../composeApp-backend/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = TodayCourseWidget/Info.plist;
@@ -481,13 +429,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					"\"ComposeAppBackend\"",
-					"-lsqlite3",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios.TodayCourseWidget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -503,14 +444,13 @@
 		};
 		5ADD07982F0F819700668CD4 /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = ImageProcessing/ImageProcessing.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../widgetApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "";
@@ -524,13 +464,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					"\"WidgetApp\"",
-					"-lsqlite3",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios.ImageProcessing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -546,14 +479,13 @@
 		};
 		5ADD07992F0F819700668CD4 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = B7D2F4E00000000000000001 /* Generated.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
 				CODE_SIGN_ENTITLEMENTS = ImageProcessing/ImageProcessing.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../widgetApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GCC_C_LANGUAGE_STANDARD = gnu17;
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "";
@@ -567,13 +499,6 @@
 					"@executable_path/../../Frameworks",
 				);
 				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
-				MARKETING_VERSION = 1.0;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-framework",
-					"\"WidgetApp\"",
-					"-lsqlite3",
-				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios.ImageProcessing;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -715,7 +640,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_PREVIEWS = YES;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/bridge/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "";
 				INFOPLIST_FILE = iosApp/Info.plist;
@@ -732,7 +657,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
-					"\"ComposeApp\"",
+					"\"EOABridge\"",
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios;
@@ -754,7 +679,7 @@
 				DEVELOPMENT_ASSET_PATHS = "\"iosApp/Preview Content\"";
 				DEVELOPMENT_TEAM = P8ALPJP4KH;
 				ENABLE_PREVIEWS = YES;
-				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/../composeApp/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
+				FRAMEWORK_SEARCH_PATHS = "\"$(SRCROOT)/bridge/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)\"";
 				GENERATE_INFOPLIST_FILE = YES;
 				HEADER_SEARCH_PATHS = "";
 				INFOPLIST_FILE = iosApp/Info.plist;
@@ -771,7 +696,7 @@
 				OTHER_LDFLAGS = (
 					"$(inherited)",
 					"-framework",
-					"\"ComposeApp\"",
+					"\"EOABridge\"",
 					"-lsqlite3",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = top.kagg886.eoa.ios;

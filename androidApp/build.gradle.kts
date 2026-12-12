@@ -73,6 +73,7 @@ dependencies {
     implementation(project.dependencies.project(":util"))
 
     implementation(libs.compose.runtime)
+    implementation(libs.material.icons.extended)
     implementation(libs.compose.foundation)
     implementation(libs.compose.material3)
     implementation(libs.compose.ui.tooling.preview)

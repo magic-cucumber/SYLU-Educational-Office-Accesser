@@ -1,5 +1,6 @@
 package top.kagg886.eoa.pages.main.home.course.manage.list
 
+import top.kagg886.eoa.worker.updateAppleExtensions
 import top.kagg886.eoa.util.BaseViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -17,7 +18,7 @@ import kotlin.time.Clock
 
 class CourseManageListModel(
     private val syncState: MainRouteViewState,
-    database: AppDatabase
+    private val database: AppDatabase
 ) : BaseViewModel<CourseManageState, CourseManageSideEffect>(name = "CourseManageListModel", initial = CourseManageState.Loading) {
     private val courseDao = database.courseDao()
     override suspend fun Syntax<CourseManageState, CourseManageSideEffect>.init() {
@@ -109,6 +110,7 @@ class CourseManageListModel(
                 return@runOn
             }
             courseDao.delete(it)
+            database.updateAppleExtensions()
             postSideEffect(CourseManageSideEffect.Toast("删除成功"))
             setDataUnsafe(state.onlyShowUserCourse).join()
         }

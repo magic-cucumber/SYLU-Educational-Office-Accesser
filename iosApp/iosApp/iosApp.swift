@@ -1,16 +1,17 @@
 import SwiftUI
+import WidgetKit
 import UIKit
-import ComposeApp
+import EOABridge
 
-private enum AppDeepLinks {
+private enum AppRuntime {
     // Share the same buffered flow between Scene callbacks, URLs, and Compose.
-    static let flow = MainKt.createEmptyFlow()
+    static let store = AppStore()
 
     static func handleShortcut(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
         switch shortcutItem.type {
         case "eoa://home/summary", "eoa://course/list", "eoa://home/second-class",
              "eoa://exam/list", "eoa://gpa/list":
-            return flow.tryEmit(value: shortcutItem.type)
+            return store.openUrl(url: shortcutItem.type)
         default:
             return false
         }
@@ -31,7 +32,7 @@ final class ShortcutSceneDelegate: NSObject, UIWindowSceneDelegate {
     func sceneDidBecomeActive(_ scene: UIScene) {
         guard let shortcutItem = pendingShortcut else { return }
         pendingShortcut = nil
-        _ = AppDeepLinks.handleShortcut(shortcutItem)
+        _ = AppRuntime.handleShortcut(shortcutItem)
     }
 
     func windowScene(
@@ -39,18 +40,18 @@ final class ShortcutSceneDelegate: NSObject, UIWindowSceneDelegate {
         performActionFor shortcutItem: UIApplicationShortcutItem,
         completionHandler: @escaping (Bool) -> Void
     ) {
-        completionHandler(AppDeepLinks.handleShortcut(shortcutItem))
+        completionHandler(AppRuntime.handleShortcut(shortcutItem))
     }
 }
 
 final class AppDelegate: NSObject, UIApplicationDelegate {
-    let database: AppDatabase
-
     func application(
         _ application: UIApplication,
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
     ) -> Bool {
-        MainKt.initializeLightSyncTask(database: database)
+        AppRuntime.store.startSync {
+            WidgetCenter.shared.reloadTimelines(ofKind: "TodayCourseWidget")
+        }
         return true
     }
 
@@ -66,40 +67,35 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         configuration.delegateClass = ShortcutSceneDelegate.self
         return configuration
     }
-
-    override init() {
-        Mmkv_iosKt.initializeMMKV()
-        database = DatabaseKt.databaseBuilder(path: DatabaseKt.databasePath).build()
-        super.init()
-        LoggerKt.registerKermitLoggerIfExists(appLogDao: database.appLogDao())
-    }
 }
 
 @main
-struct ComposeApp: App {
+struct EOAApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
-    let deepLinks = AppDeepLinks.flow
+    @Environment(\.scenePhase) var phase
 
     var body: some Scene {
         WindowGroup {
-            ContentView(database: appDelegate.database, deepLinks: deepLinks).ignoresSafeArea(.all).onOpenURL { url in
-                let result = deepLinks.tryEmit(value: url.absoluteString)
+            ContentView(store: AppRuntime.store).ignoresSafeArea(.all).onOpenURL { url in
+                let result = AppRuntime.store.openUrl(url: url.absoluteString)
                 print("detect deeplinks: \(url), jump result is \(result)")
             }
+        }
+        .onChange(of: phase) { _ in
+            WidgetCenter.shared.reloadTimelines(ofKind: "TodayCourseWidget")
         }
     }
 }
 
 struct ContentView: UIViewControllerRepresentable {
-    let database: AppDatabase
-    let deepLinks: Kotlinx_coroutines_coreMutableSharedFlow
+    let store: AppStore
 
     func makeCoordinator() -> LongShotScreenshotServiceHolder {
         LongShotScreenshotServiceHolder()
     }
-    
+
     func makeUIViewController(context: Context) -> UIViewController {
-        let viewController = MainKt.MainViewController(database: database, deepLinkFlow: deepLinks)
+        let viewController = store.appController()
         context.coordinator.install(for: viewController)
         return viewController
     }

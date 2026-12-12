@@ -91,7 +91,13 @@ kermit = { module = "co.touchlab:kermit", version.ref = "kermit" }
 kmp-zip = { module = "no.synth:kmp-zip", version.ref = "kmp-zip" }
 kmp-zip-okio = { module = "no.synth:kmp-zip-okio", version.ref = "kmp-zip" }
 kolor-picker = { module = "com.kborowy:kolor-picker", version.ref = "kolorPicker" }
-koog-agents = { module = "ai.koog:koog-agents", version.ref = "koogAgents" }
+androidx-annotation = { module = "androidx.annotation:annotation", version = "1.11.0" }
+koog-prompt-executor-openai-client = { module = "ai.koog:prompt-executor-openai-client", version.ref = "koogAgents" }
+koog-prompt-executor-clients = { module = "ai.koog:prompt-executor-clients", version.ref = "koogAgents" }
+koog-prompt-executor-model = { module = "ai.koog:prompt-executor-model", version.ref = "koogAgents" }
+koog-prompt-structure = { module = "ai.koog:prompt-structure", version.ref = "koogAgents" }
+koog-http-client-ktor = { module = "ai.koog:http-client-ktor", version.ref = "koogAgents" }
+koog-agents-tools = { module = "ai.koog:agents-tools", version.ref = "koogAgents" }
 kotlin-compose-compiler-gradle-plugin = { module = "org.jetbrains.kotlin:compose-compiler-gradle-plugin", version.ref = "kotlin" }
 kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
 kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "kotlinx-coroutines" }
@@ -144,3 +150,13 @@ kotlinx-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", vers
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 room = { id = "androidx.room3", version.ref = "room" }
 version-catalog-update = { id = "nl.littlerobots.version-catalog-update", version.ref = "versionCatalogUpdate" }
+
+[bundles]
+koog = [
+    "koog-prompt-executor-openai-client",
+    "koog-prompt-executor-clients",
+    "koog-prompt-executor-model",
+    "koog-prompt-structure",
+    "koog-http-client-ktor",
+    "koog-agents-tools",
+]

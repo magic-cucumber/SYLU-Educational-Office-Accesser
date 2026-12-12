@@ -10,7 +10,7 @@ import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.databasePath
 import top.kagg886.backend.database.dao.AppLog
-import top.kagg886.backend.database.databaseBuilder
+import top.kagg886.backend.database.dao.CourseAndRecord
 import top.kagg886.util.asTaggedLogger
 import top.kagg886.util.calculateWeekNumber
 import top.kagg886.util.dataPath
@@ -85,9 +85,21 @@ class WidgetRepository(private val database: AppDatabase) {
             throw IllegalStateException("今日无课程!")
         }
 
-        val now = today.toInstant(timeZone).toEpochMilliseconds()
+        flatten(plan, timeZone)
+    }
 
-        val result = plan
+    suspend fun getTermCourses(timeZone: TimeZone): List<TodayClass> {
+        val term = AppSyncMMKV.calender ?: return emptyList()
+        val plan = courseRecordDao.getCoursesWithRecordInfo(
+            start = term.start.atTime(0, 0),
+            end = term.end.plus(1, DateTimeUnit.DAY).atTime(0, 0),
+        )
+        return flatten(plan, timeZone)
+    }
+
+    private fun flatten(plan: List<CourseAndRecord>, timeZone: TimeZone): List<TodayClass> {
+        val now = Clock.System.now().toEpochMilliseconds()
+        return plan
             // 将课程计划转换为当天课程对象
             .map { (course, record) ->
                 TodayClass(
@@ -179,7 +191,6 @@ class WidgetRepository(private val database: AppDatabase) {
             }
             // 收集结果
             .toList()
-        result
     }
 
     suspend fun log(severity: Severity, tag: String, msg: String, e: Throwable? = null) = logDao.insert(

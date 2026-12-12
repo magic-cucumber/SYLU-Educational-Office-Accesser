@@ -139,10 +139,10 @@ export PATH=/Applications/Xcode_16.app/Contents/Developer/Platforms/iPhoneOS.pla
 export LIBRARY_PATH="$LIBRARY_PATH:/Applications/Xcode_16.app/Contents/Developer/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS18.0.sdk/usr/lib"
 
 # 构建 IPA
-./gradlew buildReleaseIpa
+./gradlew :iosApp:bridge:buildReleaseIpa
 ```
 
-构建完成后，IPA 文件位于：`composeApp/build/archives/release/iosApp.ipa`
+构建完成后，IPA 文件位于：`iosApp/bridge/build/archives/release/iosApp.ipa`
 
 **模拟器测试**
 

@@ -35,10 +35,10 @@ plugins {
 }
 
 include(":composeApp")
+include(":iosApp:bridge")
 include(":crashApp")
 include(":androidApp")
 include(":composeApp-backend")
-include(":widgetApp")
 include(":eoa-lib:network-core")
 include(":eoa-lib:network-html-api")
 include(":eoa-lib:network-test-api")

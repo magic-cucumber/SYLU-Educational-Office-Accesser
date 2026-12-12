@@ -1,5 +1,6 @@
 package top.kagg886.eoa.pages.main.home.course.manage.edit
 
+import top.kagg886.eoa.worker.updateAppleExtensions
 import ai.koog.agents.core.tools.annotations.LLMDescription
 import ai.koog.prompt.dsl.RequestMessagePartsBuilder
 import ai.koog.prompt.dsl.prompt
@@ -42,7 +43,7 @@ import top.kagg886.util.race
 import kotlin.time.Duration.Companion.seconds
 
 class CourseEditModel(
-    database: AppDatabase,
+    private val database: AppDatabase,
     private val courseId: Long?,
     private val llmExecutors: Map<LLMProviderEntity, MultiLLMPromptExecutor>
 ) : BaseViewModel<CourseEditState, CourseEditSideEffect>(name = "CourseEditModel", initial = CourseEditState.Loading) {
@@ -133,6 +134,7 @@ class CourseEditModel(
                 }
             )
 
+            database.updateAppleExtensions()
             postSideEffect(CourseEditSideEffect.Toast(SnackBarType.Success, "保存成功"))
             reduce {
                 state.copy(

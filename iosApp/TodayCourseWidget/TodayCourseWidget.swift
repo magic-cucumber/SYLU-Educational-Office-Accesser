@@ -2,105 +2,37 @@ import AppIntents
 import WidgetKit
 import SwiftUI
 import Foundation
-import ComposeAppBackend
 
 private let widgetKind = "TodayCourseWidget"
 
-struct Provider: TimelineProvider {
-    func placeholder(in context: Context) -> CourseEntry {
-        CourseEntry(date: .now, state: .loading)
-    }
-
-    func getSnapshot(in context: Context, completion: @escaping (CourseEntry) -> Void) {
-        if context.isPreview {
-            completion(CourseEntry(date: .now, state: .courses(TodayClass.samples)))
-            return
-        }
-
-        Task {
-            completion(await loadEntry())
-        }
-    }
-
-    func getTimeline(in context: Context, completion: @escaping (Timeline<CourseEntry>) -> Void) {
-        Task {
-            let entry = await loadEntry()
-            let nextReloadDate = nextReloadDate(for: entry)
-            
-            // nextReloadDate 为 UTC 时间，避免用户困惑，改为东八区。
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "zh_CN")
-            formatter.timeZone = TimeZone(identifier: "Asia/Shanghai")
-            formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
-            
-            await WidgetRuntime.log(severity: Kermit_coreSeverity.debug,message: "getTimeLine: \(entry.state), nextReloadDate: \(formatter.string(from: nextReloadDate))")
-            
-            completion(Timeline(entries: [entry], policy: .after(nextReloadDate)))
-        }
-    }
-
-    private func loadEntry() async -> CourseEntry {
-        do {
-            let courses = try await WidgetRuntime.repository.getTodayCourses()
-            return CourseEntry(date: .now, state: .from(courses))
-        } catch {
-            return CourseEntry(date: .now, state: .message(error.localizedDescription))
-        }
-    }
-
-    private func nextReloadDate(for entry: CourseEntry, now: Date = .now) -> Date {
-        let calendar = Calendar.current
-        let nextMidnight = calendar.nextDate(
-            after: now,
-            matching: DateComponents(hour: 0, minute: 0, second: 0),
-            matchingPolicy: .nextTime
-        ) ?? now.addingTimeInterval(24 * 60 * 60)
-
-        guard case .courses(let courses) = entry.state else {
-            return nextMidnight
-        }
-
-        // 提取扫描线分段后的实际开始和结束时间。
-        let courseTimes = courses.compactMap { course -> (start: Date, end: Date)? in
-            guard let start = course.startDate,
-                  let end = course.endDate else {
-                return nil
-            }
-
-            return (start, end)
-        }
-
-        // 判断是否存在正在上的课程，如果存在则在该课程下课时刷新。
-        if let currentCourseEnd = courseTimes
-            .filter({ $0.start <= now && now < $0.end })
-            .map(\.end)
-            .min() {
-            return currentCourseEnd
-        }
-
-        // 在下一个分段开始时刷新，使 Kotlin 重新把进度赋给当前唯一条目。
-        if let nextCourseStart = courseTimes
-            .filter({ now < $0.start })
-            .map(\.start)
-            .min() {
-            return nextCourseStart
-        }
-
-        // 判断今日已无待上课程，刷新时间推迟到第二天凌晨 0 点。
-        return nextMidnight
-    }
+private struct TermCourses: Decodable {
+    let reloadTime: Int64
+    let data: [TodayClass]
 }
 
-private enum WidgetRuntime {
-    static let repository: WidgetRepository = {
-        Mmkv_iosKt.initializeMMKV()
-        let database = DatabaseKt.databaseBuilder(path: DatabaseKt.databasePath).build()
-        LoggerKt.registerKermitLoggerIfExists(appLogDao: database.appLogDao())
-        return WidgetRepository(database: database)
+struct TodayClass: Decodable {
+    let launchurl: URL
+    let name: String
+    let room: String
+    let startTime: Date
+    let endTime: Date
+
+    private static let formatter: DateFormatter = {
+        let value = DateFormatter()
+        value.locale = Locale(identifier: "zh_CN")
+        value.timeZone = TimeZone(identifier: "Asia/Shanghai")
+        value.dateFormat = "HH:mm"
+        return value
     }()
-    
-    static func log(severity: Kermit_coreSeverity,message:String) async {
-        LogKt.asTaggedLogger("TodayClassWidget").log(severity: severity,tag: "TodayClassWidget", throwable: nil, message: message)
+
+    var timeText: String {
+        "\(Self.formatter.string(from: startTime))–\(Self.formatter.string(from: endTime))"
+    }
+
+    var progress: Double? {
+        let now = Date.now
+        guard startTime <= now, now < endTime else { return nil }
+        return now.timeIntervalSince(startTime) / endTime.timeIntervalSince(startTime)
     }
 }
 
@@ -113,118 +45,55 @@ enum CourseState {
     case loading
     case courses([TodayClass])
     case message(String)
-
-    static func from(_ courses: [TodayClass]?) -> CourseState {
-        guard let courses else {
-            return .message("暂无课程数据")
-        }
-
-        guard !courses.isEmpty else {
-            return .message("今日无课程!")
-        }
-
-        let now = Date.now
-        let visible = courses.filter {
-            ($0.endDate ?? .distantPast) > now
-        }
-
-        return visible.isEmpty ? .message("今日课程已结束") : .courses(visible)
-    }
 }
 
-extension TodayClass {
-    var startDate: Date? {
-        date.first?.foundationDate
+struct Provider: TimelineProvider {
+    private static let calendar: Calendar = {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Shanghai")!
+        return calendar
+    }()
+
+    func placeholder(in context: Context) -> CourseEntry {
+        CourseEntry(date: .now, state: .loading)
     }
 
-    var endDate: Date? {
-        date.second?.foundationDate
+    func getSnapshot(in context: Context, completion: @escaping (CourseEntry) -> Void) {
+        if context.isPreview {
+            let sample = TodayClass(launchurl: URL(string: "eoa://course/profile/1")!,
+                                    name: "高等数学", room: "A101",
+                                    startTime: .now.addingTimeInterval(-2400),
+                                    endTime: .now.addingTimeInterval(3300))
+            completion(CourseEntry(date: .now, state: .courses([sample])))
+        } else {
+            completion(loadEntry(at: .now))
+        }
     }
 
-    var timeText: String {
-        "\(date.first?.timeText ?? "--:--")–\(date.second?.timeText ?? "--:--")"
+    func getTimeline(in context: Context, completion: @escaping (Timeline<CourseEntry>) -> Void) {
+        let entry = loadEntry(at: .now)
+        let midnight = Self.calendar.dateInterval(of: .day, for: entry.date)!.end
+        var refresh = midnight
+        if case .courses(let courses) = entry.state, let first = courses.first {
+            refresh = min(midnight, first.startTime > entry.date ? first.startTime : first.endTime)
+        }
+        completion(Timeline(entries: [entry], policy: .after(refresh)))
     }
 
-    static let samples = [
-        TodayClass.sample(
-            name: "高等数学",
-            location: "A101",
-            start: 8 * 60,
-            end: 9 * 60 + 35,
-            progress: 0.42
-        ),
-        TodayClass.sample(
-            name: "大学英语",
-            location: "B203",
-            start: 10 * 60,
-            end: 11 * 60 + 35,
-            progress: nil
-        )
-    ]
+    private func loadEntry(at now: Date) -> CourseEntry {
+        let empty = CourseEntry(date: now, state: .message("今日无课程"))
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .millisecondsSince1970
+        guard let group = FileManager.default.containerURL(
+            forSecurityApplicationGroupIdentifier: "group.top.kagg886.eoa.ios.shared"
+        ), let data = try? Data(contentsOf: group.appendingPathComponent("widget_courses.json")),
+           let term = try? decoder.decode(TermCourses.self, from: data) else { return empty }
 
-    private static func sample(
-        name: String,
-        location: String,
-        start: Int,
-        end: Int,
-        progress: Float?
-    ) -> TodayClass {
-        let components = Calendar.current.dateComponents([.year, .month, .day], from: .now)
-        let year = Int32(components.year ?? 1970)
-        let month = Int32(components.month ?? 1)
-        let day = Int32(components.day ?? 1)
-        let startDate = Kotlinx_datetimeLocalDateTime(
-            year: year,
-            month: month,
-            day: day,
-            hour: Int32(start / 60),
-            minute: Int32(start % 60),
-            second: 0,
-            nanosecond: 0
-        )
-        let endDate = Kotlinx_datetimeLocalDateTime(
-            year: year,
-            month: month,
-            day: day,
-            hour: Int32(end / 60),
-            minute: Int32(end % 60),
-            second: 0,
-            nanosecond: 0
-        )
-        let date = KotlinPair<Kotlinx_datetimeLocalDateTime, Kotlinx_datetimeLocalDateTime>(
-            first: startDate,
-            second: endDate
-        )
-        let kotlinProgress = progress.map { KotlinFloat(value: $0) }
-
-        return TodayClass(
-            recordId: 1,
-            courseId: 1,
-            name: name,
-            teacher: "",
-            location: location,
-            date: date,
-            progress: kotlinProgress,
-            conflict: false
-        )
-    }
-}
-
-private extension Kotlinx_datetimeLocalDateTime {
-    var timeText: String {
-        String(format: "%02d:%02d", hour, minute)
-    }
-
-    var foundationDate: Date? {
-        var components = DateComponents()
-        components.year = Int(year)
-        components.month = Int(month.ordinal) + 1
-        components.day = Int(day)
-        components.hour = Int(hour)
-        components.minute = Int(minute)
-        components.second = Int(second)
-        components.nanosecond = Int(nanosecond)
-        return Calendar.current.date(from: components)
+        // 主 App 已按时间排序并切分冲突区间。
+        let courses = term.data.filter {
+            $0.endTime > now && Self.calendar.isDate($0.startTime, inSameDayAs: now)
+        }
+        return courses.isEmpty ? empty : CourseEntry(date: now, state: .courses(courses))
     }
 }
 
@@ -304,7 +173,7 @@ private struct CourseListView: View {
         VStack(spacing: 6) {
             ForEach(Array(courses.indices.prefix(2)), id: \.self) { index in
                 let course = courses[index]
-                Link(destination: course.deepLinkURL) {
+                Link(destination: course.launchurl) {
                     CourseRow(course: course)
                         .frame(maxHeight: .infinity)
                 }
@@ -336,14 +205,14 @@ private struct CourseRow: View {
                     .minimumScaleFactor(0.75)
 
                 HStack(spacing: 4) {
-                    Text(course.timeText + (course.conflict ? "" : " - \(course.location)"))
+                    Text(course.timeText + (course.room.isEmpty ? "" : " - \(course.room)"))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
 
                     Spacer()
 
                     if let progress = course.progress {
-                        Text("\(String(format: "%.2f", progress.doubleValue * 100))%")
+                        Text("\(String(format: "%.2f", progress * 100))%")
                             .lineLimit(1)
                     }
                 }
@@ -368,18 +237,6 @@ private struct CourseRow: View {
             saturation: 0.64,
             brightness: 0.95
         )
-    }
-}
-
-private extension TodayClass {
-    var deepLinkURL: URL {
-        if conflict, let startDate, let endDate {
-            let start = Int64(startDate.timeIntervalSince1970 * 1_000)
-            let end = Int64(endDate.timeIntervalSince1970 * 1_000)
-            return URL(string: "eoa://course/conflict/\(start)/\(end)")!
-        }
-
-        return URL(string: "eoa://course/profile/\(recordId)")!
     }
 }
 

@@ -1,5 +1,8 @@
 package top.kagg886.eoa
 
+import android.graphics.Bitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import java.io.ByteArrayOutputStream
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -32,10 +35,8 @@ import androidx.compose.ui.unit.dp
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.saveImageToGallery
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import top.kagg886.backend.config.AppLoginPropertiesInternalMMKV
-import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.eoa.theme.AppTheme
@@ -56,7 +57,7 @@ fun ImageProcessingApp(
     todo: ImageBitmap,
     exit: () -> Unit,
 ) = AppTheme(
-    color = AppSettingsMMKV.color,
+    color = Color(AppSettingsMMKV.color),
     nightTheme = isSystemInDarkTheme(),
 ) {
     Surface(modifier, color = background) {
@@ -158,7 +159,9 @@ fun ImageProcessingApp(
     }
 }
 
-internal expect suspend fun ImageBitmap.toByteArray(): ByteArray
+private fun ImageBitmap.toByteArray(): ByteArray = ByteArrayOutputStream().apply {
+    this@toByteArray.asAndroidBitmap().compress(Bitmap.CompressFormat.PNG, 100, this)
+}.toByteArray()
 
 
 private class SpecialFolderShape(private val cornerSize: Dp) : Shape {

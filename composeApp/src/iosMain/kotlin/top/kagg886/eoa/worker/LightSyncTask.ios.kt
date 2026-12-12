@@ -50,10 +50,10 @@ private inline fun <T> locked(block: () -> T): T {
 }
 
 /** Install once per process before application:didFinishLaunchingWithOptions: returns. */
-internal fun installLightSyncTask(database: AppDatabase) = locked {
+internal fun installLightSyncTask(database: AppDatabase, reloadWidget: () -> Unit) = locked {
     if (installed) return@locked
     check(scheduler.registerForTaskWithIdentifier(TASK_ID, usingQueue = null) { task ->
-        if (task != null) execute(task, database)
+        if (task != null) execute(task, database, reloadWidget)
     }) { "Unable to install background handler for $TASK_ID" }
     installed = true
     // Recover an enabled schedule if a previous submission failed or was lost.
@@ -61,7 +61,7 @@ internal fun installLightSyncTask(database: AppDatabase) = locked {
 }
 
 internal actual suspend fun LightSyncTask.register() = locked {
-    check(installed) { "initializeLightSyncTask must be called during application launch" }
+    check(installed) { "startSync must be called during application launch" }
     if (!defaults.boolForKey(ENABLED_KEY)) {
         defaults.setBool(true, forKey = ENABLED_KEY)
         defaults.setDouble(
@@ -135,7 +135,7 @@ private fun submitNextRequest() {
     }
 }
 
-private fun execute(task: BGTask, database: AppDatabase) = locked {
+private fun execute(task: BGTask, database: AppDatabase, reloadWidget: () -> Unit) = locked {
     if (!defaults.boolForKey(ENABLED_KEY)) {
         task.setTaskCompletedWithSuccess(false)
         return@locked
@@ -151,7 +151,7 @@ private fun execute(task: BGTask, database: AppDatabase) = locked {
     logger.i("Executing $TASK_ID")
     val run = SyncRun(task)
     activeRun = run
-    run.start(database)
+    run.start(database, reloadWidget)
 }
 
 private class SyncRun(private val task: BGTask) {
@@ -159,10 +159,11 @@ private class SyncRun(private val task: BGTask) {
     private var completed = false
     private var success = false
 
-    fun start(database: AppDatabase) {
+    fun start(database: AppDatabase, reloadWidget: () -> Unit) {
         val job = scope.launch(start = CoroutineStart.LAZY) {
             try {
                 LightSyncTask.sync(database)
+                reloadWidget()
                 success = true
             } catch (e: CancellationException) {
                 throw e

@@ -66,7 +66,7 @@ class TodayCourseWidget : GlanceAppWidget() {
         )
         provideContent {
             DynamicMaterialTheme(
-                seedColor = AppSettingsMMKV.color,
+                seedColor = androidx.compose.ui.graphics.Color(AppSettingsMMKV.color),
                 isDark = with(AppSettingsMMKV.theme) {
                     (this == AppSettingsMMKVType.AppTheme.Dark) || (this == AppSettingsMMKVType.AppTheme.SystemDefault && context.isNightMode)
                 }

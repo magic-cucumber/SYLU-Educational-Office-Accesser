@@ -29,17 +29,7 @@ group = "top.kagg886.composeapp.backend"
 version = "1.0"
 
 kotlin {
-    library(
-        module = "composeapp.backend",
-        ios = {
-            binaries.framework {
-                baseName = "ComposeAppBackend"
-                isStatic = true
-                export(project(":util"))
-                linkerOpts += "-lsqlite3"
-            }
-        }
-    )
+    library(module = "composeapp.backend")
 
     sourceSets {
         commonMain.dependencies {
@@ -47,7 +37,6 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             api(libs.kotlinx.datetime)
 
-            api(libs.compose.foundation)
             api(libs.kermit)
             api(libs.androidx.paging)
             implementation(libs.androidx.sqlite.async)
@@ -57,7 +46,7 @@ kotlin {
             api(libs.mkmb.core)
 
             api(project.dependencies.project(":eoa-lib:network-core"))
-            api(project.dependencies.project(":util"))
+            implementation(project.dependencies.project(":util"))
             api(project.dependencies.project(":second-class"))
             api(project.dependencies.project(":gym"))
         }

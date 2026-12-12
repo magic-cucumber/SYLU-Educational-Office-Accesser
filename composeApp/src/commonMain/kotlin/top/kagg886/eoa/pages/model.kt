@@ -1,5 +1,6 @@
 package top.kagg886.eoa.pages
 
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.viewModelScope
@@ -134,7 +135,7 @@ class RootViewModel(database: AppDatabase) :
 
         viewModelScope.launch {
             state.color.collect {
-                AppSettingsMMKV.color = it
+                AppSettingsMMKV.color = it.toArgb()
             }
         }
 
@@ -284,7 +285,7 @@ class RootViewModel(database: AppDatabase) :
 }
 
 data class RootState(
-    val color: MutableStateFlow<Color> = MutableStateFlow(AppSettingsMMKV.color),
+    val color: MutableStateFlow<Color> = MutableStateFlow(Color(AppSettingsMMKV.color)),
     val theme: MutableStateFlow<AppSettingsMMKVType.AppTheme> = MutableStateFlow(AppSettingsMMKV.theme),
     val showHolidayCourse: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.showHolidayCourse),
     val module: MutableStateFlow<List<EOAHomeModule>> = MutableStateFlow(AppSettingsMMKV.homeModule),

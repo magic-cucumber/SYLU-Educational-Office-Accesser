@@ -172,6 +172,7 @@ object LightSyncTask : AutoCloseable {
             examNotificationDao.insertAll(notificationEntities)
             notificationEntities.size
         }
+        database.updateAppleExtensions(includeProfile = true)
         store.updateData { it.copy(bgSyncSuccessTime = Clock.System.now()) }
         logger.i("sync: success, tables:${table.tables.size}, extends:${table.extend.size}, examNotifications:$savedNotifications")
     }

@@ -40,3 +40,17 @@ val Project.messageGiteeHost: String
 
 val Project.messageApiEndpoint: String
     get() = requiredStringProperty("message.api.endpoint")
+
+// The framework linker resolves its own dependency graph, including Koog's Ktor modules.
+fun Project.configureAppDependencies(ktorVersion: String) {
+    configurations.configureEach {
+        exclude(mapOf("group" to "io.ktor", "module" to "ktor-client-cio"))
+        exclude(mapOf("group" to "io.netty", "module" to "*"))
+        resolutionStrategy.eachDependency {
+            if (requested.group == "io.ktor") {
+                useVersion(ktorVersion)
+                because("Keep Koog and the app on the same Ktor version for Kotlin/Native linking")
+            }
+        }
+    }
+}

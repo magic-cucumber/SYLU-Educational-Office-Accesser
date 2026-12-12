@@ -1,13 +1,11 @@
 package top.kagg886.backend.config
 
-import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.modules.SerializersModule
 import top.kagg886.mkmb.MMKV
 import top.kagg886.mkmb.MMKVMode
 import top.kagg886.mkmb.mmkvWithID
-import top.kagg886.util.ColorAsArgbSerializer
 import top.kagg886.util.DurationAsMillsSerializer
 import top.kagg886.util.boolean
 import top.kagg886.util.float
@@ -19,23 +17,19 @@ object AppSettingsMMKV : MMKV by MMKV.mmkvWithID("app-settings", mode = MMKVMode
     /**
      * 内置的预设主题色
      */
-    val presetsColor: Map<String, Color> = mapOf(
-        "赤铁红" to Color(200, 8, 21),
-        "落叶橙" to Color(255, 85, 34),
-        "贝斯黄" to Color(255, 221, 136),
-        "风祝绿" to Color(26, 240, 79),
-        "拉格蓝" to Color(118, 145, 217),
+    val presetsColor: Map<String, Int> = mapOf(
+        "赤铁红" to 0xffc80815.toInt(),
+        "落叶橙" to 0xffff5522.toInt(),
+        "贝斯黄" to 0xffffdd88.toInt(),
+        "风祝绿" to 0xff1af04f.toInt(),
+        "拉格蓝" to 0xff7691d9.toInt(),
     )
 
     override var theme: AppSettingsMMKVType.AppTheme by json(
         "theme",
         AppSettingsMMKVType.AppTheme.SystemDefault
     )
-    override var color: Color by json("color", Color(255, 136, 153), Json {
-        serializersModule = SerializersModule {
-            contextual(Color::class, ColorAsArgbSerializer)
-        }
-    })
+    override var color: Int by json("color", 0xffff8899.toInt())
 
     override var showHolidayCourse: Boolean by boolean("show-holiday-course", false)
 
@@ -67,7 +61,7 @@ object AppSettingsMMKV : MMKV by MMKV.mmkvWithID("app-settings", mode = MMKVMode
 }
 
 sealed interface AppSettingsMMKVType {
-    var color: Color
+    var color: Int
     var theme: AppTheme
     var showHolidayCourse: Boolean
 

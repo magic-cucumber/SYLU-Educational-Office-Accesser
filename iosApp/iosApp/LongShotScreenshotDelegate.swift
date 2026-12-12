@@ -1,4 +1,4 @@
-import ComposeApp
+import EOABridge
 import UIKit
 
 @MainActor
