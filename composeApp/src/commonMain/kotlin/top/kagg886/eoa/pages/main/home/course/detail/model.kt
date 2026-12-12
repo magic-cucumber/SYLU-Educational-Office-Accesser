@@ -14,7 +14,10 @@ import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseEntity
 import top.kagg886.eoa.pages.main.MainRouteViewState
+import top.kagg886.eoa.pages.main.home.exam.list.content.ExamNotificationItemBean
+import top.kagg886.eoa.pages.main.home.exam.list.content.formatExamNotificationTime
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 
 class CourseDetailViewModel(
@@ -28,6 +31,7 @@ class CourseDetailViewModel(
 ) {
     private val courseRecordDao = database.courseRecordDao()
     private val courseDao = database.courseDao()
+    private val examNotificationDao = database.examNotificationDao()
 
     override suspend fun Syntax<CourseDetailState, CourseDetailSideEffect>.init() {
         if (syncState is MainRouteViewState.SyncFailed) {
@@ -83,45 +87,69 @@ class CourseDetailViewModel(
             return@intent
         }
 
-        courseRecordDao.getByCourseIdFlow(course.id!!)
-            .flowOn(Dispatchers.IO)
-            .combine(showHolidayCourseFlow) { course, showHolidayCourse -> course to showHolidayCourse }
-            .collect { (plans, showHolidayCourse) ->
-                //获取该课程在本学期的进度
-                val progress = with(plans.indexOfFirst { it.id == recordId }) {
-                    when {
-                        this == -1 -> null
-                        this == plans.size - 1 -> 1f
-                        else -> this / (plans.size - 1f)
-                    }
-                }
-                val current = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-                reduce {
-                    CourseDetailState.Success(
-                        entity = course,
-                        records = plans
-                            //过滤法定节假日当天的所有课程
-                            .filter { (it.startTime.date !in calendar.holidays) || showHolidayCourse }
-                            .map {
-                                CourseRecordAndProgress(
-                                    id = it.id!!,
-                                    courseId = it.courseId!!,
-                                    isUserAdded = it.isUserAdded,
-                                    progressStatus = when {
-                                        current < it.startTime -> CourseRecordAndProgress.ProgressStatus.NotStarted
-                                        current > it.endTime -> CourseRecordAndProgress.ProgressStatus.Completed
-                                        else -> CourseRecordAndProgress.ProgressStatus.InProgress
-                                    },
-                                    start = it.startTime,
-                                    end = it.endTime,
-                                )
-                            },
-                        progress = progress,
-                    )
+        combine(
+            courseRecordDao.getByCourseIdFlow(course.id!!).flowOn(Dispatchers.IO),
+            examNotificationDao.getByCourseIdFlow(course.id!!).flowOn(Dispatchers.IO),
+            showHolidayCourseFlow,
+        ) { plans, notifications, showHolidayCourse ->
+            Triple(plans, notifications, showHolidayCourse)
+        }.collect { [plans, notifications, showHolidayCourse] ->
+            //获取该课程在本学期的进度
+            val progress = with(plans.indexOfFirst { it.id == recordId }) {
+                when {
+                    this == -1 -> null
+                    this == plans.size - 1 -> 1f
+                    else -> this / (plans.size - 1f)
                 }
             }
+            val timeZone = TimeZone.currentSystemDefault()
+            val now = Clock.System.now()
+            val current = now.toLocalDateTime(timeZone)
+            val end = minOf(
+                a = calendar.end.atTime(0, 0).toInstant(timeZone).plus(1.days),
+                b = now.plus(30.days).toLocalDateTime(timeZone).date.atTime(0, 0).toInstant(timeZone)
+            )
+            val upcomingNotifications = notifications
+                .filter { it.startTime > now && it.endTime < end }
+                .mapNotNull { notification ->
+                    val examTimeText = formatExamNotificationTime(
+                        startTime = notification.startTime,
+                        now = now,
+                        timeZone = timeZone,
+                    ) ?: return@mapNotNull null
 
-
+                    ExamNotificationItemBean(
+                        id = notification.id,
+                        courseName = course.name,
+                        room = notification.room.ifBlank { "待定" },
+                        examTimeText = examTimeText,
+                    )
+                }
+            reduce {
+                CourseDetailState.Success(
+                    entity = course,
+                    records = plans
+                        //过滤法定节假日当天的所有课程
+                        .filter { (it.startTime.date !in calendar.holidays) || showHolidayCourse }
+                        .map {
+                            CourseRecordAndProgress(
+                                id = it.id!!,
+                                courseId = it.courseId!!,
+                                isUserAdded = it.isUserAdded,
+                                progressStatus = when {
+                                    current < it.startTime -> CourseRecordAndProgress.ProgressStatus.NotStarted
+                                    current > it.endTime -> CourseRecordAndProgress.ProgressStatus.Completed
+                                    else -> CourseRecordAndProgress.ProgressStatus.InProgress
+                                },
+                                start = it.startTime,
+                                end = it.endTime,
+                            )
+                        },
+                    notifications = upcomingNotifications,
+                    progress = progress,
+                )
+            }
+        }
     }
 }
 
@@ -129,6 +157,7 @@ sealed interface CourseDetailState {
     data class Success(
         val entity: CourseEntity,
         val records: List<CourseRecordAndProgress>,
+        val notifications: List<ExamNotificationItemBean>,
         val progress: Float?,
     ) : CourseDetailState
 

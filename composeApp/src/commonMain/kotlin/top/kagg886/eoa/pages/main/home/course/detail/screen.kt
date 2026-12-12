@@ -7,6 +7,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Pending
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material.icons.filled.TaskAlt
@@ -20,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eygraber.compose.placeholder.PlaceholderHighlight
@@ -36,6 +38,7 @@ import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
 import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
+import top.kagg886.eoa.pages.main.home.exam.list.content.ExamNotificationItemBean
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.eoa.util.SnackBarType
@@ -192,6 +195,9 @@ private fun CourseDetailPanelPhone(
         // 课程详情
         CourseDetails(state, visible)
 
+        // 即将到来的考试
+        UpcomingExams(state)
+
         // 上课时间
         ClassSchedule(state, visible)
     }
@@ -235,6 +241,9 @@ private fun CourseDetailPanelTablet(
                 modifier = Modifier.weight(1f).fillMaxHeight()
             )
         }
+
+        // 即将到来的考试
+        UpcomingExams(state)
 
         // 上课时间
         ClassSchedule(state, visible)
@@ -373,6 +382,97 @@ private fun CourseDetails(
 
         }
     }
+}
+
+@Composable
+private fun UpcomingExams(
+    state: CourseDetailState.Success?,
+    modifier: Modifier = Modifier
+) {
+    val notifications = state?.notifications.orEmpty()
+    if (notifications.isEmpty()) {
+        return
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "即将到来的考试",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onErrorContainer,
+            )
+
+            if (!currentLayoutType().isNavigationBar) {
+                for (chunk in notifications.chunked(2)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        UpcomingExamUnitData(
+                            modifier = Modifier.weight(1f),
+                            notification = chunk[0],
+                        )
+
+                        if (chunk.size == 1) {
+                            return@Row
+                        }
+
+                        UpcomingExamUnitData(
+                            modifier = Modifier.weight(1f),
+                            notification = chunk[1],
+                        )
+                    }
+                }
+                return@Column
+            }
+
+            for (notification in notifications) {
+                UpcomingExamUnitData(
+                    notification = notification,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun UpcomingExamUnitData(
+    modifier: Modifier = Modifier,
+    notification: ExamNotificationItemBean,
+) {
+    ListItem(
+        modifier = modifier,
+        colors = ListItemDefaults.colors(
+            containerColor = Color.Transparent,
+            headlineColor = MaterialTheme.colorScheme.onErrorContainer,
+            leadingIconColor = MaterialTheme.colorScheme.onErrorContainer,
+            supportingColor = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.78f),
+        ),
+        leadingContent = {
+            Icon(
+                imageVector = Icons.Default.Event,
+                contentDescription = "",
+            )
+        },
+        content = {
+            Text(notification.room)
+        },
+        supportingContent = {
+            Text(notification.examTimeText)
+        }
+    )
 }
 
 @Composable
