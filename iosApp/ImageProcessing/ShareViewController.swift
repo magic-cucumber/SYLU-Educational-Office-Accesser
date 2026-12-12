@@ -106,6 +106,7 @@ private struct SharePreview: View {
     @State private var previewSize = CGSize.zero
     @State private var saving = false
     @State private var saved = false
+    @State private var photoPermissionDenied = false
     @State private var failure: String?
 
     var body: some View {
@@ -158,6 +159,11 @@ private struct SharePreview: View {
         .alert("已保存到相册", isPresented: $saved) {
             Button("完成", action: close)
         }
+        .alert("需要照片权限", isPresented: $photoPermissionDenied) {
+            Button("知道了", role: .cancel) {}
+        } message: {
+            Text("请前往「设置」→「隐私与安全性」→「照片」→「SYLU-EOA」，允许添加照片后再试。")
+        }
         .alert("保存失败", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("好", role: .cancel) {}
         } message: {
@@ -189,8 +195,17 @@ private struct SharePreview: View {
         saving = true
         defer { saving = false }
         let authorization = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
-        guard authorization == .authorized || authorization == .limited else {
-            failure = "请在设置中允许添加照片。"
+        switch authorization {
+        case .authorized, .limited:
+            break
+        case .denied:
+            photoPermissionDenied = true
+            return
+        case .restricted:
+            failure = "照片访问受系统限制，无法保存图片。"
+            return
+        default:
+            failure = "未能获取照片权限，请重试。"
             return
         }
         let scale = image.size.width / previewSize.width

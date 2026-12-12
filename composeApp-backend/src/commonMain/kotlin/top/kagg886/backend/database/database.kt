@@ -8,6 +8,7 @@ import top.kagg886.eoa.config.BuildConfig
 import top.kagg886.backend.database.dao.*
 import top.kagg886.backend.database.migrate.MIGRATION_10_11
 import top.kagg886.backend.database.migrate.MIGRATION_12_13
+import top.kagg886.backend.database.migrate.Migration15To16
 import top.kagg886.util.absolutePath
 import top.kagg886.util.dataPath
 
@@ -41,7 +42,7 @@ import top.kagg886.util.dataPath
         // 低版本Android不支持TRUE/FALSE字面量
         AutoMigration(from = 13, to = 14),
         AutoMigration(from = 14, to = 15),
-        AutoMigration(from = 15, to = 16),
+        AutoMigration(from = 15, to = 16, spec = Migration15To16::class),
     ]
 )
 @ConstructedBy(AppDatabaseConstructor::class)
@@ -80,3 +81,4 @@ fun databaseBuilder(path: Path = databasePath): RoomDatabase.Builder<AppDatabase
     .addMigrations(MIGRATION_10_11)
     .addMigrations(MIGRATION_12_13)
     .setQueryCoroutineContext(Dispatchers.IO)
+    .fallbackToDestructiveMigrationOnDowngrade()
