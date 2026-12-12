@@ -206,3 +206,11 @@
 .vp-doc img {
     border-radius: 12px;
 }
+
+.vp-doc .plugin-tabs--content img {
+    display: block;
+    max-height: 560px;
+    width: auto;
+    margin: 16px auto 4px;
+    border: 1px solid var(--vp-c-divider);
+}

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs'
 
 export default defineConfig({
   title: "EOA - Website",
@@ -6,6 +7,11 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/png', href: '/icon.png' }]
   ],
+  markdown: {
+    config(md) {
+      md.use(tabsMarkdownPlugin)
+    }
+  },
   themeConfig: {
     logo: '/icon.png',
     search: {
@@ -50,20 +56,40 @@ export default defineConfig({
 
     sidebar: [
       {
-        text: '文档',
+        text: '快速上手',
         items: [
           { text: '欢迎', link: '/welcome' },
           { text: '安装', link: '/install' },
-          { text: '登录', link: '/login' },
+          { text: '登录', link: '/login' }
+        ]
+      },
+      {
+        text: '课表与学业',
+        items: [
           { text: '课表页面', link: '/course-timetable' },
           { text: '课表总览', link: '/course-overview' },
           { text: '考试', link: '/exam' },
-          { text: 'GPA', link: '/gpa' },
+          { text: 'GPA', link: '/gpa' }
+        ]
+      },
+      {
+        text: '校园服务',
+        items: [
           { text: '第二课堂(自4.4.3起)', link: '/second-class' },
           { text: '体育测试(自4.6.1起)', link: '/gym' },
+          { text: '教务通知', link: '/academic-notice' }
+        ]
+      },
+      {
+        text: '实用工具',
+        items: [
           { text: '小组件', link: '/widget' },
-          { text: '图片标记', link: '/image-markup' },
-          { text: '教务通知', link: '/academic-notice' },
+          { text: '图片标记', link: '/image-markup' }
+        ]
+      },
+      {
+        text: '设置与帮助',
+        items: [
           { text: '设置', link: '/settings' },
           { text: '故障排查', link: '/bug-report' },
           { text: '更新日志', link: '/update' }

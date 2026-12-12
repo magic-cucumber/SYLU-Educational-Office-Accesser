@@ -115,7 +115,7 @@ class RootViewModel(database: AppDatabase) :
                     fun List<EOAHomeModule>.minusIllegalModule() = minus(
                         when (clientId) {
                             "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider" -> setOf(
-                                EOAHomeModule.GPA, EOAHomeModule.SECOND, EOAHomeModule.EXAM,
+                                EOAHomeModule.GPA, EOAHomeModule.SECOND, EOAHomeModule.EXAM, EOAHomeModule.GYM,
                             )
 
                             else -> setOf()

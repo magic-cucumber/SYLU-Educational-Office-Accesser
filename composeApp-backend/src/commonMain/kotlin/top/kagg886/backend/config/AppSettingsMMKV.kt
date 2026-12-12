@@ -19,7 +19,7 @@ object AppSettingsMMKV : MMKV by MMKV.mmkvWithID("app-settings", mode = MMKVMode
      */
     val presetsColor: Map<String, Int> = mapOf(
         "赤铁红" to 0xffc80815.toInt(),
-        "落叶橙" to 0xffff5522.toInt(),
+        "高松橙" to 0xffff5522.toInt(),
         "贝斯黄" to 0xffffdd88.toInt(),
         "风祝绿" to 0xff1af04f.toInt(),
         "拉格蓝" to 0xff7691d9.toInt(),

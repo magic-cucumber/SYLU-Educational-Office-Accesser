@@ -2,6 +2,7 @@
 import { h } from 'vue'
 import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
+import { enhanceAppWithTabs } from 'vitepress-plugin-tabs/client'
 import HomeSurveyBanner from './HomeSurveyBanner.vue'
 import './style.css'
 
@@ -12,7 +13,7 @@ export default {
       'layout-top': () => h(HomeSurveyBanner)
     })
   },
-  enhanceApp({ app, router, siteData }) {
-    // ...
+  enhanceApp({ app }) {
+    enhanceAppWithTabs(app)
   }
 } satisfies Theme

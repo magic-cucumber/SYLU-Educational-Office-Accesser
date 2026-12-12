@@ -47,7 +47,7 @@
 - 统一并优化错误、暂无数据等状态页面的显示效果。
 - 升级项目依赖，提升兼容性和稳定性。
 
-**完整的更新日志**: https://gitee.com/kagg886/sylu-educational-office-accesser/compare/4.6.0...4.6.1
+**完整的更新日志**: https://gitee.com/kagg886/sylu-educational-office-accesser/compare/4.6.0...4.7.0
 
 ## 4.6.0 (2026-10-25)
 
