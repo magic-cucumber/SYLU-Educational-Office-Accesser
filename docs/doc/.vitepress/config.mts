@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import { tabsMarkdownPlugin } from 'vitepress-plugin-tabs'
 
 export default defineConfig({
+  lang: 'zh-CN',
   title: "EOA - Website",
   description: "沈阳理工大学神秘小软件",
   head: [
@@ -10,6 +11,8 @@ export default defineConfig({
   markdown: {
     config(md) {
       md.use(tabsMarkdownPlugin)
+      const renderImage = md.renderer.rules.image!
+      md.renderer.rules.image = (...args) => `<DocImage>${renderImage(...args)}</DocImage>`
     }
   },
   themeConfig: {

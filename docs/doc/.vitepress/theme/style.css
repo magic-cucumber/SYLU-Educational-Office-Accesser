@@ -203,14 +203,416 @@
   --docsearch-primary-color: var(--vp-c-brand-1) !important;
 }
 
+.vp-doc .doc-image {
+  display: block;
+  width: 25%;
+  margin-inline: auto;
+  cursor: zoom-in;
+  transition: width 300ms ease-in-out;
+}
+
+.vp-doc .doc-image[aria-expanded="true"] {
+  width: 100%;
+  cursor: zoom-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vp-doc .doc-image {
+    transition: none;
+  }
+}
+
+.vp-doc .doc-image img {
+  width: 100%;
+  height: auto;
+}
+
 .vp-doc img {
-    border-radius: 12px;
+  border-radius: 12px;
 }
 
 .vp-doc .plugin-tabs--content img {
-    display: block;
-    max-height: 560px;
-    width: auto;
-    margin: 16px auto 4px;
-    border: 1px solid var(--vp-c-divider);
+  display: block;
+  margin: 16px auto 4px;
+  border: 1px solid var(--vp-c-divider);
+}
+
+/**
+ * Typography & Reading Comfort (ZH-CN)
+ * -------------------------------------------------------------------------- */
+
+:root,
+:root:where(:lang(zh)) {
+  --vp-font-family-base: 'Punctuation SC', 'Inter', -apple-system, BlinkMacSystemFont,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei',
+    'HarmonyOS Sans SC', 'Noto Sans SC', ui-sans-serif, system-ui, sans-serif,
+    'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+}
+
+.vp-doc p {
+  line-height: 1.8;
+  margin: 16px 0;
+}
+
+.vp-doc li {
+  line-height: 1.75;
+}
+
+.vp-doc li + li {
+  margin-top: 10px;
+}
+
+.vp-doc li > p {
+  margin: 8px 0;
+}
+
+.vp-doc li > p:first-child {
+  margin-top: 0;
+}
+
+.vp-doc li > ul,
+.vp-doc li > ol {
+  margin-top: 8px;
+}
+
+.vp-doc h3 {
+  margin: 36px 0 12px;
+}
+
+.vp-doc h4 {
+  margin: 24px 0 8px;
+}
+
+.vp-doc strong {
+  color: var(--vp-c-text-1);
+}
+
+/**
+ * Containers: Custom Block, Details, Tables & Tabs
+ * -------------------------------------------------------------------------- */
+
+.vp-doc .custom-block {
+  padding: 14px 18px;
+  line-height: 1.7;
+  margin: 20px 0;
+  border-left-width: 3px;
+}
+
+.vp-doc .custom-block.info,
+.vp-doc .custom-block.note {
+  border-left-color: var(--vp-c-text-3);
+}
+
+.vp-doc .custom-block.tip {
+  border-left-color: var(--vp-c-tip-2);
+}
+
+.vp-doc .custom-block.important {
+  border-left-color: var(--vp-c-important-2);
+}
+
+.vp-doc .custom-block.warning {
+  border-left-color: var(--vp-c-warning-2);
+}
+
+.vp-doc .custom-block.danger,
+.vp-doc .custom-block.caution {
+  border-left-color: var(--vp-c-danger-2);
+}
+
+.vp-doc .custom-block p {
+  line-height: 1.7;
+}
+
+.vp-doc .custom-block li {
+  line-height: 1.65;
+}
+
+.vp-doc .custom-block li + li {
+  margin-top: 6px;
+}
+
+.vp-doc .custom-block.details {
+  margin: 14px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--vp-c-divider);
+  border-left-width: 1px;
+  transition: border-color 0.2s ease;
+}
+
+.vp-doc .custom-block.details:hover {
+  border-color: var(--vp-c-border);
+}
+
+.vp-doc .custom-block.details:has(+ .custom-block.details) {
+  margin-bottom: 10px;
+}
+
+.vp-doc .custom-block.details + .custom-block.details {
+  margin-top: 10px;
+}
+
+.vp-doc .custom-block.details summary {
+  margin: 0;
+  font-weight: 600;
+  line-height: 1.6;
+}
+
+.vp-doc .custom-block.details[open] summary {
+  margin-bottom: 10px;
+}
+
+.vp-doc th,
+.vp-doc td {
+  padding: 10px 14px;
+  line-height: 1.65;
+  vertical-align: top;
+}
+
+.vp-doc th {
+  white-space: nowrap;
+}
+
+.vp-doc .plugin-tabs {
+  margin: 20px 0;
+  border: 1px solid var(--vp-c-divider);
+}
+
+.vp-doc .plugin-tabs:not([data-variant='code']) .plugin-tabs--content {
+  padding: 18px 20px;
+}
+
+/**
+ * Utility: Steps (.doc-steps)
+ * -------------------------------------------------------------------------- */
+
+.vp-doc .doc-steps {
+  margin: 20px 0;
+}
+
+.vp-doc .doc-steps > ol {
+  list-style: none;
+  counter-reset: doc-step;
+  margin: 0;
+  padding-left: 0;
+}
+
+.vp-doc .doc-steps > ol > li {
+  position: relative;
+  counter-increment: doc-step;
+  padding-left: 40px;
+  padding-bottom: 18px;
+  margin-top: 0;
+}
+
+.vp-doc .doc-steps > ol > li:last-child {
+  padding-bottom: 0;
+}
+
+.vp-doc .doc-steps > ol > li::before {
+  content: counter(doc-step);
+  position: absolute;
+  left: 0;
+  top: 2px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-brand-soft);
+  border: 1px solid var(--vp-c-brand-soft);
+}
+
+.vp-doc .doc-steps > ol > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 32px;
+  bottom: 4px;
+  width: 2px;
+  background-color: var(--vp-c-divider);
+  border-radius: 1px;
+}
+
+.vp-doc .doc-steps > ol > li > :first-child {
+  margin-top: 0;
+}
+
+.vp-doc .doc-steps > ol > li > :last-child {
+  margin-bottom: 0;
+}
+
+.vp-doc .doc-steps > ol > li img {
+  margin-top: 12px;
+}
+
+/**
+ * Utility: Side-by-side Image Grid (.doc-img-grid)
+ * -------------------------------------------------------------------------- */
+
+.vp-doc .doc-img-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin: 16px 0;
+}
+
+.vp-doc .doc-img-grid > p {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.vp-doc .doc-img-grid img,
+.vp-doc .plugin-tabs--content .doc-img-grid img {
+  display: block;
+  max-width: 100%;
+  margin: 0 auto;
+  border: 1px solid var(--vp-c-divider);
+  border-radius: 12px;
+}
+
+@media (max-width: 639px) {
+  .vp-doc .doc-img-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/**
+ * Component: DocGrid & DocCard
+ * -------------------------------------------------------------------------- */
+
+.vp-doc .doc-grid {
+  display: grid;
+  gap: 14px;
+  margin: 18px 0;
+}
+
+.vp-doc .doc-grid--cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.vp-doc .doc-grid--cols-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 767px) {
+  .vp-doc .doc-grid--cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .vp-doc .doc-grid--cols-2,
+  .vp-doc .doc-grid--cols-3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.vp-doc .doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--vp-c-divider);
+  background-color: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.vp-doc a.doc-card {
+  font-weight: 400;
+  color: var(--vp-c-text-1);
+  text-decoration: none;
+}
+
+.vp-doc a.doc-card:hover {
+  border-color: var(--vp-c-brand-1);
+  color: var(--vp-c-text-1);
+  transform: translateY(-1px);
+}
+
+.vp-doc .doc-card__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.vp-doc .doc-card__title {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--vp-c-text-1);
+  transition: color 0.2s ease;
+}
+
+.vp-doc a.doc-card:hover .doc-card__title {
+  color: var(--vp-c-brand-1);
+}
+
+.vp-doc .doc-card__badge {
+  flex: 0 0 auto;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--vp-c-brand-1);
+  background-color: var(--vp-c-brand-soft);
+}
+
+.vp-doc .doc-card__arrow {
+  margin-left: auto;
+  flex: 0 0 auto;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--vp-c-text-3);
+  transition:
+    color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.vp-doc a.doc-card:hover .doc-card__arrow {
+  color: var(--vp-c-brand-1);
+  transform: translateX(2px);
+}
+
+.vp-doc .doc-card__desc {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .doc-card__body {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--vp-c-text-2);
+}
+
+.vp-doc .doc-card__body > :first-child {
+  margin-top: 0;
+}
+
+.vp-doc .doc-card__body > :last-child {
+  margin-bottom: 0;
+}
+
+.vp-doc .doc-card__body p {
+  margin: 6px 0;
+  font-size: 14px;
+  line-height: 1.65;
 }
