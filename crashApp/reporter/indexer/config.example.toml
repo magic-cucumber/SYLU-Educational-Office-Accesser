@@ -7,3 +7,24 @@ log-file = "./indexer.log"
 http-base = "https://api.siliconflow.cn/v1"
 api-key = "<SILICONFLOW_KEY>"
 model-name = "BAAI/bge-m3"
+
+# 专有名词整词匹配，保留普通分词。带点的版本号和文件名会自动识别。
+term-whitelist = [
+    # 学校、产品与账号
+    "沈阳理工大学", "SYLU-EOA", "EOA", "教务网", "教务系统", "本科生教务系统",
+    "研究生教务系统", "统一身份认证", "统一认证平台", "WebVPN", "校园 VPN", "团委网",
+    "图形验证码", "滑动验证", "二次验证", "动态口令", "TOTP", "体验模式",
+    # 教务功能
+    "教务通知", "第二课堂", "二课", "体育测试", "体测", "大创学分", "大创分值", "GPA",
+    "学分绩点", "学位课", "绩点统计", "考试详情", "导出考试成绩", "今日课程", "小组件",
+    "课程管理", "管理课表", "自定义课程", "冲突课程", "课程详情", "节次模式", "时间轴模式",
+    "隐藏周末课程", "写入系统日历", "ICS", "立即同步", "同步时长", "后台轻量同步", "后台同步诊断",
+    "问题反馈", "系统日志", "崩溃上传", "图片标记", "AI 管理", "AI生成", "模型管理",
+    # 操作系统、设备和安装渠道
+    "Android", "iOS", "iPhone", "iPad", "小米", "Redmi", "澎湃 OS", "华为", "荣耀",
+    "OPPO", "一加", "ColorOS", "vivo", "iQOO", "后台 App 刷新", "应用智能省电", "纯净模式",
+    "TestFlight", "App Store", "Apple ID", "Safari", "SideStore", "LiveContainer", "iLoader",
+    "GitHub Actions", "GitHub", "Gitee", "APK", "IPA", "app-release.apk", "app-release-7.apk",
+    # 服务、模型和工具
+    "OpenAI", "DeepSeek", "gpt-4o", "API Key", "Base URL", "Excel", "WPS", "Outlook", "Thunderbird",
+]
