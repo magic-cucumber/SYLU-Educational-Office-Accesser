@@ -8,9 +8,6 @@ import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
 import io.ktor.client.plugins.cookies.CookiesStorage
 import io.ktor.client.plugins.cookies.HttpCookies
 import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.BodyFilterResult
-import io.ktor.client.plugins.logging.CommonLogBodyFilter
-import io.ktor.client.plugins.logging.LogBodyFilter
 import io.ktor.client.plugins.logging.LogLevel
 import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.forms.submitForm
@@ -18,14 +15,13 @@ import io.ktor.client.request.get
 import io.ktor.client.request.post
 import io.ktor.http.ContentType
 import io.ktor.http.Cookie
-import io.ktor.http.Headers
 import io.ktor.http.HttpHeaders
 import io.ktor.http.Parameters
 import io.ktor.http.Url
-import io.ktor.http.isTextType
 import io.ktor.serialization.kotlinx.json.json
 import io.ktor.serialization.kotlinx.serialization
-import io.ktor.utils.io.ByteReadChannel
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -37,7 +33,6 @@ import kotlinx.datetime.toLocalDateTime
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import top.kagg886.sylu_eoa.api.graduate.util.RequestMergePlugin
 import top.kagg886.sylu_eoa.api.graduate.util.ResponseBodyRewritePlugin
 import top.kagg886.sylu_eoa.api.graduate.util.kermit
 import top.kagg886.sylu_eoa.api.graduate.config.BuildConfig
@@ -66,8 +61,10 @@ import top.kagg886.util.http.HttpClient
 import kotlin.math.abs
 import kotlin.properties.Delegates
 import kotlin.time.Clock
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
+import kotlin.time.Instant
 
 internal class EOAGraduateClient : EOAClient {
     private var storage by Delegates.notNull<StorageCookieStorage>()
@@ -265,24 +262,43 @@ internal class EOAGraduateClient : EOAClient {
         )
     }
 
-    @OptIn(ExperimentalTime::class)
+
+    @Serializable
+    data class Registration(val zcrq: String = "", val termname: String = "")
+
+    private val regsLock = Mutex()
+    private var regLastTime: Instant = Instant.DISTANT_PAST
+
+    //    [{"termname":"2026-2027学年 第一学期","zcrq":"2026-08-23","zclxmc":"院系注册","shzt":"已审核","shrq":"2026-09-16","shr":"李梓赫"}]
+    private var reg: Pair<LocalDate, Registration> = LocalDate.fromEpochDays(0L) to Registration()
+
     override suspend fun getSchoolCalender(): SchoolCalender {
-        @Serializable
-        data class Registration(val zcrq: String = "")
-
-        val registrations = client.post("student/grgl/bindXsZcXx")
-            .body<List<Registration>>()
-
-        val today = Clock.System.now()
-            .toLocalDateTime(TimeZone.currentSystemDefault())
-            .date
-
-        val anchorDate = registrations
-            .mapNotNull { registration ->
-                runCatching { LocalDate.parse(registration.zcrq) }.getOrNull()
+        val [anchorDate] = regsLock.withLock {
+            val now = Clock.System.now()
+            if (now - regLastTime <= 1.days) {
+                return@withLock reg
             }
-            .minByOrNull { date -> abs(date.toEpochDays() - today.toEpochDays()) }
-            ?: throw UnknownException("校历接口未返回有效的注册日期")
+            val regs = client.post("student/grgl/bindXsZcXx").body<List<Registration>>()
+
+            val today = now
+                .toLocalDateTime(TimeZone.currentSystemDefault())
+                .date
+
+            val data = regs
+                .mapNotNull { registration ->
+                    runCatching { LocalDate.parse(registration.zcrq) to registration }.getOrNull()
+                }
+                .toMap()
+
+            reg = data.entries
+                .filter { it.key <= today }
+                .maxByOrNull { it.key }
+                ?.toPair()
+                ?: data.entries.firstOrNull()?.toPair() ?: throw UnknownException("校历接口未返回有效的注册日期")
+            regLastTime = now
+
+            return@withLock reg
+        }
 
         val daysFromMonday = anchorDate.dayOfWeek.ordinal - DayOfWeek.MONDAY.ordinal
         val previousMonday = anchorDate.plus(-daysFromMonday, DateTimeUnit.DAY)
@@ -302,6 +318,8 @@ internal class EOAGraduateClient : EOAClient {
         data class GraduateTerm(
             @SerialName("termcode")
             val termCode: String,
+            @SerialName("termname")
+            val termName: String,
             val selected: Boolean = false,
         )
 
@@ -316,18 +334,24 @@ internal class EOAGraduateClient : EOAClient {
             }
 
             val semesterName = when (code[2]) {
-                "01" -> "第一学期"
-                "02" -> "第二学期"
+                "01" -> "第一"
+                "02" -> "第二"
                 else -> throw UnknownException("学期接口返回了无效的学期代码：${term.termCode}")
             }
 
             TermPicker(
-                yearName = "20${code[0]}-20${code[1]}学年" to code.take(2).joinToString("-"),
+                yearName = "20${code[0]}-20${code[1]}" to code.take(2).joinToString("-"),
                 yearCode = semesterName to code[2],
             )
         }
 
-        val defaultIndex = terms.indexOfFirst { it.selected }
+//        val defaultIndex = terms.indexOfFirst { it.selected } // 这个选择状态不准确。
+        val defaultIndex = getSchoolCalender().let { //副作用为更新 reg 字段
+            regsLock.withLock {
+                terms.indexOfFirst { it.termName.replace(" ", "") == reg.second.termname.replace(" ", "") }
+            }
+        }
+
         if (defaultIndex < 0) {
             throw UnknownException("学期接口未返回默认学期")
         }

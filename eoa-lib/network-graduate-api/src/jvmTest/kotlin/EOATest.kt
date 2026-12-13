@@ -3,6 +3,9 @@ package top.kagg886.eoa.test
 import kotlinx.coroutines.runBlocking
 import top.kagg886.sylu_eoa.api.graduate.EOAGraduateClient
 import top.kagg886.sylu_eoa.api.v2.Storage
+import javax.swing.ImageIcon
+import javax.swing.JOptionPane
+import javax.swing.SwingUtilities
 import kotlin.properties.Delegates
 import kotlin.test.Test
 
@@ -23,6 +26,18 @@ class EOARelatedTest {
                     }
                 }
             )
+            client.captchaHandler = { image ->
+                var code: String? = null
+                SwingUtilities.invokeAndWait {
+                    code = JOptionPane.showInputDialog(
+                        null,
+                        arrayOf(ImageIcon(image), "请输入验证码"),
+                        "登录验证码",
+                        JOptionPane.PLAIN_MESSAGE
+                    )
+                }
+                code?.trim() ?: error("已取消验证码输入")
+            }
             client.login()
         }
     }
@@ -30,7 +45,7 @@ class EOARelatedTest {
     @Test
     fun testEOAAllUnRelatedItem() = runBlocking {
         beforeAll()
-        val calendar = client.getSchoolCalender()
+        val calendar = client.getAllAvailableTerms()
         println(calendar)
     }
 }
