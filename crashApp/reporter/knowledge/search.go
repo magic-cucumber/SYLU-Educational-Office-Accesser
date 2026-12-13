@@ -2,6 +2,7 @@ package knowledge
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"sort"
 	"strings"
@@ -10,6 +11,11 @@ import (
 const (
 	recallCount = 24
 	resultCount = 6
+	// Apply a soft source prior at both ranking stages. A highly relevant
+	// release note can still outrank a less relevant guide.
+	changelogWeight = 0.7
+	rrfOffset       = 60
+	exactWeight     = 0.35
 )
 
 type Searcher struct {
@@ -33,44 +39,71 @@ func (s *Searcher) Search(ctx context.Context, query string) ([]Hit, error) {
 	if strings.TrimSpace(query) == "" {
 		return nil, fmt.Errorf("search query is empty")
 	}
-	vectors, err := s.embedding.Embed(ctx, []string{query})
+	scores, err := s.candidates(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	if len(vectors[0]) != s.database.Dimension {
-		return nil, fmt.Errorf("query vector dimension differs from database; rebuild the database")
-	}
-	dense, err := s.vectorCandidates(ctx, vectors[0])
+	exact, err := s.database.exactMatches(ctx, query)
 	if err != nil {
 		return nil, err
 	}
-	lexical, err := s.keywordCandidates(ctx, query)
-	if err != nil {
-		return nil, err
+	// A full title match contributes as much as two first-place RRF hits.
+	for id, coverage := range exact {
+		scores[id] += 2 * coverage / (rrfOffset + 1)
 	}
-	ids := fuse(dense, lexical)
-	if len(ids) == 0 {
+	if len(scores) == 0 {
 		return []Hit{}, nil
 	}
-	hits := make([]Hit, len(ids))
-	documents := make([]string, len(ids))
-	for i, id := range ids {
+
+	type candidate struct {
+		Hit
+		id     int64
+		score  float64
+		weight float64
+	}
+	hits := make([]candidate, 0, len(scores))
+	for id, score := range scores {
+		hit := candidate{id: id, score: score, weight: 1}
 		err := s.database.db.QueryRowContext(ctx, `SELECT s.id, s.title, s.path, c.body
 FROM chunks c JOIN sections s ON s.id = c.section_id WHERE c.id = ?`, id).
-			Scan(&hits[i].SectionID, &hits[i].Title, &hits[i].Path, &hits[i].Excerpt)
+			Scan(&hit.SectionID, &hit.Title, &hit.Path, &hit.Excerpt)
 		if err != nil {
 			return nil, err
 		}
-		documents[i] = hits[i].Title + "\n" + hits[i].Excerpt
+		if hit.Path == "update.md" {
+			hit.weight = changelogWeight
+		}
+		hit.score *= hit.weight
+		hits = append(hits, hit)
 	}
-	ranks, err := s.reranker.Rerank(ctx, query, documents, min(len(documents), resultCount*2))
+	sort.Slice(hits, func(i, j int) bool {
+		if hits[i].score == hits[j].score {
+			return hits[i].id < hits[j].id
+		}
+		return hits[i].score > hits[j].score
+	})
+	hits = hits[:min(len(hits), recallCount)]
+	documents := make([]string, len(hits))
+	for i, hit := range hits {
+		documents[i] = hit.Title + "\n" + hit.Excerpt
+	}
+	ranks, err := s.reranker.Rerank(ctx, query, documents, len(documents))
 	if err != nil {
 		return nil, err
 	}
+	for i, r := range ranks {
+		hit := hits[r.Index]
+		if len(exact) > 0 {
+			ranks[i].Score = (1-exactWeight)*r.Score + exactWeight*exact[hit.id]
+		}
+		ranks[i].Score *= hit.weight
+	}
+	sort.SliceStable(ranks, func(i, j int) bool { return ranks[i].Score > ranks[j].Score })
 	var result []Hit
 	seen := make(map[int64]bool)
+
 	for _, rank := range ranks {
-		hit := hits[rank.Index]
+		hit := hits[rank.Index].Hit
 		if seen[hit.SectionID] {
 			continue
 		}
@@ -88,22 +121,32 @@ func (s *Searcher) Section(ctx context.Context, id int64) (Section, error) {
 	return s.database.Section(ctx, id)
 }
 
+func (s *Searcher) candidates(ctx context.Context, query string) (map[int64]float64, error) {
+	vectors, err := s.embedding.Embed(ctx, []string{query})
+	if err != nil {
+		return nil, err
+	}
+	if len(vectors[0]) != s.database.Dimension {
+		return nil, fmt.Errorf("query vector dimension differs from database; rebuild the database")
+	}
+	dense, err := s.vectorCandidates(ctx, vectors[0])
+	if err != nil {
+		return nil, err
+	}
+	lexical, err := s.keywordCandidates(ctx, query)
+	if err != nil {
+		return nil, err
+	}
+	return fuse(dense, lexical), nil
+}
+
 func (s *Searcher) vectorCandidates(ctx context.Context, vector []float32) ([]int64, error) {
 	rows, err := s.database.db.QueryContext(ctx,
 		"SELECT rowid FROM vectors WHERE embedding MATCH ? AND k = ? ORDER BY distance", vectorBlob(vector), recallCount)
 	if err != nil {
 		return nil, err
 	}
-	defer rows.Close()
-	var ids []int64
-	for rows.Next() {
-		var id int64
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		ids = append(ids, id)
-	}
-	return ids, rows.Err()
+	return readIDs(rows)
 }
 
 func (s *Searcher) keywordCandidates(ctx context.Context, query string) ([]int64, error) {
@@ -119,6 +162,10 @@ func (s *Searcher) keywordCandidates(ctx context.Context, query string) ([]int64
 	if err != nil {
 		return nil, err
 	}
+	return readIDs(rows)
+}
+
+func readIDs(rows *sql.Rows) ([]int64, error) {
 	defer rows.Close()
 	var ids []int64
 	for rows.Next() {
@@ -131,24 +178,14 @@ func (s *Searcher) keywordCandidates(ctx context.Context, query string) ([]int64
 	return ids, rows.Err()
 }
 
-func fuse(rankings ...[]int64) []int64 {
+func fuse(rankings ...[]int64) map[int64]float64 {
 	scores := make(map[int64]float64)
 	for _, ranking := range rankings {
 		for position, id := range ranking {
-			scores[id] += 1 / float64(60+position+1)
+			scores[id] += 1 / float64(rrfOffset+position+1)
 		}
 	}
-	ids := make([]int64, 0, len(scores))
-	for id := range scores {
-		ids = append(ids, id)
-	}
-	sort.Slice(ids, func(i, j int) bool {
-		if scores[ids[i]] == scores[ids[j]] {
-			return ids[i] < ids[j]
-		}
-		return scores[ids[i]] > scores[ids[j]]
-	})
-	return ids[:min(len(ids), recallCount)]
+	return scores
 }
 
 func Truncate(value string, limit int) string {

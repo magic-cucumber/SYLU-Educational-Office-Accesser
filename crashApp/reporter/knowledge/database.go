@@ -23,6 +23,8 @@ import (
 const formatVersion = "1"
 
 type Database struct {
+	hasTerms  bool
+	whitelist []string
 	db        *sql.DB
 	Dimension int
 	Model     string
@@ -61,7 +63,12 @@ func Open(path, model string) (*Database, error) {
 		db.Close()
 		return nil, err
 	}
-	return &Database{db: db, Dimension: dimension, Model: storedModel}, nil
+	database := &Database{db: db, Dimension: dimension, Model: storedModel}
+	if err := database.loadTerms(); err != nil {
+		db.Close()
+		return nil, err
+	}
+	return database, nil
 }
 
 func (d *Database) Close() error { return d.db.Close() }
@@ -79,7 +86,7 @@ func (d *Database) Section(ctx context.Context, id int64) (Section, error) {
 	return section, err
 }
 
-func Build(ctx context.Context, path string, sections []Section, chunks []Chunk, embedding *ModelClient) error {
+func Build(ctx context.Context, path string, sections []Section, chunks []Chunk, embedding *ModelClient, whitelist ...string) error {
 	if len(chunks) == 0 {
 		return fmt.Errorf("no document chunks found")
 	}
@@ -119,7 +126,7 @@ func Build(ctx context.Context, path string, sections []Section, chunks []Chunk,
 			return fmt.Errorf("chunk %d has dimension %d, expected %d", i+1, len(vector), dimension)
 		}
 	}
-	return writeDatabase(ctx, path, sections, chunks, vectors, embedding.config.ModelName, dimension)
+	return writeDatabase(ctx, path, sections, chunks, vectors, embedding.config.ModelName, dimension, whitelist)
 }
 
 func embeddingHash(chunk Chunk) string {
@@ -162,7 +169,7 @@ func loadEmbeddingCache(path, model string) (map[string][]float32, error) {
 	return cache, rows.Err()
 }
 
-func writeDatabase(ctx context.Context, path string, sections []Section, chunks []Chunk, vectors [][]float32, model string, dimension int) error {
+func writeDatabase(ctx context.Context, path string, sections []Section, chunks []Chunk, vectors [][]float32, model string, dimension int, whitelist []string) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return err
 	}
@@ -193,6 +200,8 @@ CREATE TABLE metadata (version TEXT NOT NULL, model TEXT NOT NULL, dimension INT
 CREATE TABLE sections (id INTEGER PRIMARY KEY, path TEXT NOT NULL, title TEXT NOT NULL, url TEXT NOT NULL, body TEXT NOT NULL, previous_id INTEGER NOT NULL, next_id INTEGER NOT NULL, related TEXT NOT NULL);
 CREATE TABLE chunks (id INTEGER PRIMARY KEY, section_id INTEGER NOT NULL REFERENCES sections(id), body TEXT NOT NULL, embedding_hash TEXT NOT NULL, embedding BLOB NOT NULL);
 CREATE INDEX chunks_section ON chunks(section_id);
+CREATE TABLE term_whitelist (term TEXT PRIMARY KEY) WITHOUT ROWID;
+CREATE TABLE exact_terms (term TEXT NOT NULL, chunk_id INTEGER NOT NULL REFERENCES chunks(id), in_title INTEGER NOT NULL, PRIMARY KEY(term, chunk_id)) WITHOUT ROWID;
 CREATE VIRTUAL TABLE keywords USING fts5(terms);
 CREATE VIRTUAL TABLE vectors USING vec0(embedding float[`+strconv.Itoa(dimension)+`] distance_metric=cosine);`)
 	if err != nil {
@@ -221,6 +230,9 @@ CREATE VIRTUAL TABLE vectors USING vec0(embedding float[`+strconv.Itoa(dimension
 		if _, err := tx.ExecContext(ctx, "INSERT INTO keywords(rowid, terms) VALUES (?, ?)", chunk.ID, keywords(chunk.EmbeddingText())); err != nil {
 			return err
 		}
+	}
+	if err := indexTerms(ctx, tx, chunks, whitelist); err != nil {
+		return err
 	}
 	if err := tx.Commit(); err != nil {
 		return err

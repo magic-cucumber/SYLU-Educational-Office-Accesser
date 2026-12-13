@@ -22,14 +22,15 @@ import (
 const chunkSize = 1200
 
 type Section struct {
-	ID       int64   `json:"id"`
-	Path     string  `json:"path"`
-	Title    string  `json:"title"`
-	URL      string  `json:"-"`
-	Body     string  `json:"body"`
-	Previous int64   `json:"previous_id,omitempty"`
-	Next     int64   `json:"next_id,omitempty"`
-	Related  []int64 `json:"related_ids,omitempty"`
+	parentAnchors []string
+	ID            int64   `json:"id"`
+	Path          string  `json:"path"`
+	Title         string  `json:"title"`
+	URL           string  `json:"-"`
+	Body          string  `json:"body"`
+	Previous      int64   `json:"previous_id,omitempty"`
+	Next          int64   `json:"next_id,omitempty"`
+	Related       []int64 `json:"related_ids,omitempty"`
 }
 
 type Chunk struct {
@@ -74,6 +75,7 @@ func LoadDocuments(root, baseURL string) ([]Section, []Chunk, error) {
 		if relative == "index.md" || strings.HasSuffix(relative, "/index.md") {
 			pageURL = strings.TrimSuffix(pageURL, "index.html")
 		}
+		source = pageContent(source)
 		parsed := parseSections(relative, pageURL, source)
 		for i := range parsed {
 			parsed[i].ID = int64(len(sections) + 1)
@@ -82,7 +84,7 @@ func LoadDocuments(root, baseURL string) ([]Section, []Chunk, error) {
 				sections[len(sections)-1].Next = parsed[i].ID
 			}
 			sections = append(sections, parsed[i])
-			for _, body := range splitChunks(parsed[i].Body) {
+			for _, body := range retrievalChunks(parsed[i].Body) {
 				chunks = append(chunks, Chunk{ID: int64(len(chunks) + 1), SectionID: parsed[i].ID, Title: parsed[i].Title, Body: body})
 			}
 		}
@@ -106,6 +108,16 @@ func connectSections(sections []Section) {
 		}
 		u, _ := url.Parse(section.URL)
 		targets[section.Path+"#"+u.Fragment] = section.ID
+		// A heading without body text points to its first readable child.
+		for _, anchor := range section.parentAnchors {
+			key := section.Path + "#" + anchor
+			if anchor != "" && targets[key] == 0 {
+				targets[key] = section.ID
+			}
+		}
+		for _, match := range inlineAnchor.FindAllStringSubmatch(section.Body, -1) {
+			targets[section.Path+"#"+match[1]] = section.ID
+		}
 	}
 	for i := range sections {
 		section := &sections[i]
@@ -149,7 +161,7 @@ func connectSections(sections []Section) {
 func parseSections(path, pageURL string, source []byte) []Section {
 	doc := goldmark.DefaultParser().Parse(text.NewReader(source))
 	var sections []Section
-	var titles [6]string
+	var titles, anchors [6]string
 	slugs := make(map[string]bool)
 	current := Section{Path: path, Title: strings.TrimSuffix(path, ".md"), URL: pageURL}
 	start := 0
@@ -165,9 +177,14 @@ func parseSections(path, pageURL string, source []byte) []Section {
 			sections = append(sections, current)
 		}
 		title := inlineText(heading, source)
+		anchor := explicitAnchor.FindStringSubmatch(title)
+		if anchor != nil {
+			title = strings.TrimSpace(strings.TrimSuffix(title, anchor[0]))
+		}
 		titles[heading.Level-1] = title
 		for i := heading.Level; i < len(titles); i++ {
 			titles[i] = ""
+			anchors[i] = ""
 		}
 		var parents []string
 		for _, parent := range titles {
@@ -176,15 +193,23 @@ func parseSections(path, pageURL string, source []byte) []Section {
 			}
 		}
 		slug := slugify(title)
+		if anchor != nil {
+			slug = anchor[1]
+		}
 		unique := slug
 		for suffix := 1; slugs[unique]; suffix++ {
 			unique = slug + "-" + strconv.Itoa(suffix)
 		}
 		slugs[unique] = true
-		current = Section{Path: path, Title: strings.Join(parents, " / "), URL: pageURL + "#" + url.PathEscape(unique)}
+		anchors[heading.Level-1] = unique
+		current = Section{Path: path, Title: strings.Join(parents, " / "), URL: pageURL + "#" + url.PathEscape(unique),
+			parentAnchors: append([]string(nil), anchors[:heading.Level-1]...)}
 		start = heading.Lines().At(heading.Lines().Len() - 1).Stop
 		// Setext headings include a separate underline that is not part of the AST text.
 		if !bytes.HasPrefix(bytes.TrimSpace(source[headingStart:]), []byte("#")) {
+			if start > 0 && source[start-1] != '\n' {
+				start = bytes.IndexByte(source[start:], '\n') + start + 1
+			}
 			if end := bytes.IndexByte(source[start:], '\n'); end >= 0 {
 				start += end + 1
 			} else {
@@ -215,6 +240,8 @@ func inlineText(node ast.Node, source []byte) string {
 	return result.String()
 }
 
+var inlineAnchor = regexp.MustCompile(`<span id="([^"]+)"`)
+var explicitAnchor = regexp.MustCompile(`\{#([^{}\s]+)\}\s*$`)
 var slugSpecial = regexp.MustCompile("[\\s~`!@#$%^&*()\\-_+=[\\]{}|\\\\;:\"'“”‘’<>,.?/]+")
 
 func slugify(title string) string {
@@ -251,11 +278,15 @@ func splitChunks(body string) []string {
 		if end <= start {
 			continue
 		}
+		// Goldmark list item line ranges start after the first marker.
+		if _, ok := block.(*ast.List); ok {
+			start = bytes.LastIndexByte(source[:start], '\n') + 1
+		}
 		part := strings.TrimSpace(string(source[start:end]))
 		if code, ok := block.(*ast.FencedCodeBlock); ok {
 			part = "```" + string(code.Language(source)) + "\n" + part + "\n```"
 		}
-		if current != "" && len([]rune(current))+len([]rune(part)) > chunkSize {
+		if current != "" && len([]rune(current))+2+len([]rune(part)) > chunkSize {
 			chunks = append(chunks, current)
 			current = ""
 		}

@@ -15,12 +15,13 @@ import (
 )
 
 type Config struct {
-	ConfigFile  kong.ConfigFlag       `name:"config-file" short:"c" help:"TOML configuration file"`
-	SourceDir   string                `name:"source-dir" default:"../../../docs/doc" help:"Markdown source directory"`
-	Output      string                `name:"output" default:"./knowledge.sqlite" help:"SQLite output file"`
-	DocsBaseURL string                `name:"docs-base-url" required:"" help:"published documentation root URL"`
-	LogFile     string                `name:"log-file" help:"append JSON logs to this file; defaults to stderr"`
-	Retrieval   knowledge.ModelConfig `embed:"" prefix:"retrieval-"`
+	ConfigFile    kong.ConfigFlag       `name:"config-file" short:"c" help:"TOML configuration file"`
+	SourceDir     string                `name:"source-dir" default:"../../../docs/doc" help:"Markdown source directory"`
+	Output        string                `name:"output" default:"./knowledge.sqlite" help:"SQLite output file"`
+	DocsBaseURL   string                `name:"docs-base-url" required:"" help:"published documentation root URL"`
+	LogFile       string                `name:"log-file" help:"append JSON logs to this file; defaults to stderr"`
+	TermWhitelist []string              `name:"term-whitelist" help:"Terms to index as complete identifiers"`
+	Retrieval     knowledge.ModelConfig `embed:"" prefix:"retrieval-"`
 }
 
 func main() {
@@ -71,7 +72,7 @@ func run(args []string) (runErr error) {
 	for path, count := range files {
 		slog.Info("document parsed", "path", path, "sections", count)
 	}
-	if err := knowledge.Build(ctx, config.Output, sections, chunks, knowledge.NewModelClient(config.Retrieval)); err != nil {
+	if err := knowledge.Build(ctx, config.Output, sections, chunks, knowledge.NewModelClient(config.Retrieval), config.TermWhitelist...); err != nil {
 		return err
 	}
 	slog.Info("index build completed", "files", len(files), "sections", len(sections), "chunks", len(chunks), "elapsed", time.Since(started))
