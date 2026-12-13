@@ -154,36 +154,27 @@ fun SummaryScreen() {
                     }
                 }
                 navigationModifier(homeNavigationModifier)
-                fab(
-                    badge = {
-                        when (val state = noticeState) {
-                            is SystemNoticeState.Success if (state.notices.count { !it.isRead } != 0) -> {
-                                Badge(containerColor = MaterialTheme.colorScheme.error) {
-                                    Text("${state.notices.count { !it.isRead }}")
-                                }
-                            }
 
-                            else -> Unit
-                        }
-                    },
-                    modifier = homeFabModifier,
-                ) {
-                    text(
-                        if (currentClient == "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") null else {
-                            {
-                                Text("通知")
+                if (currentClient != "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") {
+                    fab(
+                        badge = {
+                            when (val state = noticeState) {
+                                is SystemNoticeState.Success if (state.notices.count { !it.isRead } != 0) -> {
+                                    Badge(containerColor = MaterialTheme.colorScheme.error) {
+                                        Text("${state.notices.count { !it.isRead }}")
+                                    }
+                                }
+
+                                else -> Unit
                             }
+                        },
+                        modifier = homeFabModifier,
+                    ) {
+                        text { Text("通知") }
+                        icon { Icon(Icons.Default.Mail, "mail") }
+                        onClick {
+                            nav.navigate(SystemNoticeRoute)
                         }
-                    )
-                    icon(
-                        if (currentClient == "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") null else {
-                            {
-                                Icon(Icons.Default.Mail, "mail")
-                            }
-                        }
-                    )
-                    onClick {
-                        nav.navigate(SystemNoticeRoute)
                     }
                 }
             },
