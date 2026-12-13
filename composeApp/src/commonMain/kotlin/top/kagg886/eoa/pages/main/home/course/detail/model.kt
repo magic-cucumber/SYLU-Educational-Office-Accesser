@@ -106,8 +106,8 @@ class CourseDetailViewModel(
             val now = Clock.System.now()
             val current = now.toLocalDateTime(timeZone)
             val end = minOf(
-                a = calendar.end.atTime(0, 0).toInstant(timeZone).plus(1.days),
-                b = now.plus(30.days).toLocalDateTime(timeZone).date.atTime(0, 0).toInstant(timeZone)
+                calendar.end.atStartOfDayIn(timeZone) + 1.days,
+                (now + 30.days).toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone),
             )
             val upcomingNotifications = notifications
                 .filter { it.startTime > now && it.endTime < end }

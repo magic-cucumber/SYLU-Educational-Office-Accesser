@@ -11,6 +11,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.atStartOfDayIn
 import kotlinx.datetime.atTime
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
@@ -194,8 +195,8 @@ class ExamListViewModel(
                     val start = Clock.System.now()
                     // 一个月后 或 学期结束
                     val end = minOf(
-                        a = AppSyncMMKV.calender!!.end.atTime(0, 0).toInstant(timeZone).plus(1.days),
-                        b = start.plus(30.days).toLocalDateTime(timeZone).date.atTime(0, 0).toInstant(timeZone)
+                        a = AppSyncMMKV.calender!!.end.atStartOfDayIn(timeZone) + 1.days,
+                        b = (start + 30.days).toLocalDateTime(timeZone).date.atStartOfDayIn(timeZone)
                     )
                     examNotificationDao.getAllWithCourse(
                         year = picker.default.asTerm().xnm,

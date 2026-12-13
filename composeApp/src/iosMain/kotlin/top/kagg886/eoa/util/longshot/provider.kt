@@ -15,12 +15,16 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.uikit.LocalUIViewController
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeout
+import platform.UIKit.screenshotService
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
-/** Owns the Compose capture surface and publishes its Swift screenshot bridge. */
+/** Owns the Compose capture surface and scene screenshot delegate. */
 @Composable
 fun ProvideLongShot(content: @Composable () -> Unit) {
     val viewController = LocalUIViewController.current
@@ -28,15 +32,19 @@ fun ProvideLongShot(content: @Composable () -> Unit) {
     val root = remember(layer) { LongShotRoot(layer) }
     val registry = remember { LongShotTargetRegistry() }
     val longShotEnabled = remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    DisposableEffect(root, registry, viewController) {
-        val bridge = LongShotBridge(
-            scope, LongShotController(root, registry, viewController.view),
-            onLongShotEnabledChange = { longShotEnabled.value = it },
-        )
-        installLongShotBridge(bridge)
-        onDispose {
-            bridge.dispose()
+    LaunchedEffect(root, registry, viewController) {
+        val view = viewController.view
+        var service = view.window?.windowScene?.screenshotService
+        while (service == null) {
+            delay(100.milliseconds)
+            service = view.window?.windowScene?.screenshotService
+        }
+        val delegate = LongShotScreenshotDelegate(this, view, LongShotController(root, registry, view), longShotEnabled)
+        service.delegate = delegate
+        try {
+            awaitCancellation()
+        } finally {
+            if (service.delegate === delegate) service.delegate = null
         }
     }
     CompositionLocalProvider(

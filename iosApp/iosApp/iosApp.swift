@@ -90,21 +90,11 @@ struct EOAApp: App {
 struct ContentView: UIViewControllerRepresentable {
     let store: AppStore
 
-    func makeCoordinator() -> LongShotScreenshotServiceHolder {
-        LongShotScreenshotServiceHolder()
-    }
-
     func makeUIViewController(context: Context) -> UIViewController {
-        let viewController = store.appController()
-        context.coordinator.install(for: viewController)
-        return viewController
+        store.appController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {
         // Updates will be handled by Compose
-    }
-
-    static func dismantleUIViewController(_ uiViewController: UIViewController, coordinator: LongShotScreenshotServiceHolder) {
-        coordinator.uninstall()
     }
 }
