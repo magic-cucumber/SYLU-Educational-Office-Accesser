@@ -4,11 +4,12 @@ go 1.26.0
 
 replace knowledge => ../knowledge
 
+replace agent => ../agent
+
 require (
+	agent v0.0.0
 	github.com/alecthomas/kong v1.16.1
 	github.com/alecthomas/kong-toml v0.2.0
-	github.com/cloudwego/eino v0.9.23
-	github.com/cloudwego/eino-ext/components/model/openai v0.1.13
 	github.com/gin-gonic/gin v1.11.0
 	knowledge v0.0.0
 )
@@ -20,6 +21,8 @@ require (
 	github.com/bytedance/sonic v1.15.0 // indirect
 	github.com/bytedance/sonic/loader v0.5.0 // indirect
 	github.com/cloudwego/base64x v0.1.6 // indirect
+	github.com/cloudwego/eino v0.9.23 // indirect
+	github.com/cloudwego/eino-ext/components/model/openai v0.1.13 // indirect
 	github.com/cloudwego/eino-ext/libs/acl/openai v0.1.17 // indirect
 	github.com/dustin/go-humanize v1.1.0 // indirect
 	github.com/eino-contrib/jsonschema v1.0.3 // indirect

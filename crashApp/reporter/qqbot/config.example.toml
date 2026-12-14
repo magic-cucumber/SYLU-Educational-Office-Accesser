@@ -1,0 +1,33 @@
+[qqbot]
+app-id = "<APP_ID>"
+app-secret = "<APP_SECRET>"
+verbose = false
+
+[session]
+max-turns = 5
+expire-minutes = 30
+chat-db = "./chat.sqlite"
+history-limit = 10
+
+[ai]
+database-path = "./knowledge.sqlite"
+
+[ai.judge]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<JUDGE_KEY>"
+model-name = "THUDM/GLM-4-9B-0414"
+
+[ai.chat]
+http-base = "https://api.deepseek.com"
+api-key = "<CHAT_KEY>"
+model-name = "deepseek-flash"
+
+[ai.retrieval]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<EMBEDDING_KEY>"
+model-name = "BAAI/bge-m3"
+
+[ai.rerank]
+http-base = "https://api.siliconflow.cn/v1"
+api-key = "<RERANK_KEY>"
+model-name = "BAAI/bge-reranker-v2-m3"

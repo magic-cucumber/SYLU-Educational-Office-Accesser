@@ -1,4 +1,4 @@
-package analysis
+package agent
 
 import (
 	"context"
@@ -89,3 +89,6 @@ func (e *evidence) read(ctx context.Context, args *readArgs) (*sectionPage, erro
 	slog.InfoContext(ctx, "AI document section read", "section_id", args.ID, "offset", args.Offset, "next_offset", page.NextOffset)
 	return page, nil
 }
+
+const searchDescription = "按自然语言意图搜索 EOA 用户文档，返回相关章节 ID、标题和证据片段。可以改写查询并多次调用；引用使用返回的章节 ID。"
+const readDescription = "读取指定文档章节，并返回相邻及关联章节 ID。正文过长时使用 next_offset 继续读取。只能依据实际读取的内容回答。"

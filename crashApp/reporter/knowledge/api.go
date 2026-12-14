@@ -13,9 +13,10 @@ import (
 )
 
 type ModelConfig struct {
-	HTTPBase  string `name:"http-base" help:"API base URL including /v1"`
-	APIKey    string `name:"api-key" help:"API key"`
-	ModelName string `name:"model-name" help:"model name"`
+	HTTPClient *http.Client `kong:"-" json:"-"`
+	HTTPBase   string       `name:"http-base" help:"API base URL including /v1"`
+	APIKey     string       `name:"api-key" help:"API key"`
+	ModelName  string       `name:"model-name" help:"model name"`
 }
 
 func (c ModelConfig) Check() error {
@@ -35,7 +36,11 @@ type ModelClient struct {
 }
 
 func NewModelClient(config ModelConfig) *ModelClient {
-	return &ModelClient{config: config, http: &http.Client{Timeout: 60 * time.Second}}
+	client := config.HTTPClient
+	if client == nil {
+		client = &http.Client{Timeout: 60 * time.Second}
+	}
+	return &ModelClient{config: config, http: client}
 }
 
 func (c *ModelClient) Embed(ctx context.Context, input []string) ([][]float32, error) {

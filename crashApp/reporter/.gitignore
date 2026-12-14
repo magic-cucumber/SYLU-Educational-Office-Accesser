@@ -6,3 +6,6 @@ indexer/config.toml
 server/config.toml
 indexer/indexer
 indexer/indexer.exe
+qqbot/config.toml
+qqbot/qqbot
+qqbot/qqbot.exe

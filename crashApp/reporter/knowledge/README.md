@@ -1,6 +1,6 @@
 # Knowledge
 
-indexer 和 server 共用的 Go 库，提供文档解析、SQLite 建库、模型 API 调用和检索。通过工作区或调用方的 `replace knowledge => ../knowledge` 引入，无独立可执行程序或配置文件。
+indexer、agent、server 和 qqbot 共用的 Go 库，提供文档解析、SQLite 建库、模型 API 调用和检索。通过工作区或调用方的 `replace knowledge => ../knowledge` 引入，无独立可执行程序或配置文件。
 
 ## 接口
 

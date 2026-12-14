@@ -64,6 +64,8 @@ server --config-file ./config.toml --port 9090
 | `ai.loading-message` | `AI 正在分析，请稍候……` | 创建评论时的占位文本 |
 | `ai.fallback-message` | `AI 分析暂时失败，请等待维护者处理。` | 分析失败时的评论文本 |
 
+`ai.chat` 需同时支持工具调用和 `response_format={"type":"json_object"}`。最终回复 JSON 解析失败时，在原有超时内重新检索并生成一次。
+
 `ai.chat`、`ai.rerank`、`ai.retrieval` 分别配置对话、重排序和 Embedding 服务。每组均使用以下三个必填字段：
 
 | 字段 | 说明 |

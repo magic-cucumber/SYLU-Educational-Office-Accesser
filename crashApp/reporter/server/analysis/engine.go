@@ -1,20 +1,14 @@
 package analysis
 
 import (
+	"agent"
 	"context"
-	"encoding/json"
 	"fmt"
 	"knowledge"
 	"log/slog"
-	"regexp"
 	"strings"
 	"sync"
 	"time"
-
-	"github.com/cloudwego/eino-ext/components/model/openai"
-	"github.com/cloudwego/eino/compose"
-	"github.com/cloudwego/eino/flow/agent/react"
-	"github.com/cloudwego/eino/schema"
 )
 
 type CommentEditor interface {
@@ -22,8 +16,7 @@ type CommentEditor interface {
 }
 
 type Engine struct {
-	model    *openai.ChatModel
-	searcher *knowledge.Searcher
+	model    *agent.Chat
 	comments CommentEditor
 	fallback string
 	ctx      context.Context
@@ -33,16 +26,13 @@ type Engine struct {
 }
 
 func New(config Config, searcher *knowledge.Searcher, comments CommentEditor) (*Engine, error) {
-	model, err := openai.NewChatModel(context.Background(), &openai.ChatModelConfig{
-		BaseURL: strings.TrimRight(config.Chat.HTTPBase, "/"), APIKey: config.Chat.APIKey,
-		Model: config.Chat.ModelName, Timeout: 60 * time.Second,
-	})
+	model, err := agent.NewChat(config.Chat, searcher, systemPrompt)
 	if err != nil {
 		return nil, err
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	return &Engine{
-		model: model, searcher: searcher, comments: comments, fallback: config.FallbackMessage,
+		model: model, comments: comments, fallback: config.FallbackMessage,
 		ctx: ctx, cancel: cancel, workers: make(chan struct{}, 4),
 	}, nil
 }
@@ -81,50 +71,16 @@ func (e *Engine) analyze(ctx context.Context, message string) (string, error) {
 	case <-ctx.Done():
 		return "", ctx.Err()
 	}
-	evidence := &evidence{searcher: e.searcher, sections: make(map[int64]knowledge.Section)}
-	tools, err := evidence.tools()
+	reply, err := e.model.Generate(ctx, nil, message)
 	if err != nil {
 		return "", err
 	}
-	agent, err := react.NewAgent(ctx, &react.AgentConfig{
-		ToolCallingModel: e.model, ToolsConfig: compose.ToolsNodeConfig{Tools: tools}, MaxStep: 12,
-	})
-	if err != nil {
-		return "", err
-	}
-	response, err := agent.Generate(ctx, []*schema.Message{
-		schema.SystemMessage(systemPrompt), schema.UserMessage(knowledge.Truncate(message, 12000)),
-	})
-	if err != nil {
-		return "", err
-	}
-	return evidence.render(response.Content)
+	return render(reply), nil
 }
 
-var answerURL = regexp.MustCompile(`(?i)https?://|www\.|\]\(`)
-
-func (e *evidence) render(content string) (string, error) {
-	var reply struct {
-		Answer    string  `json:"answer"`
-		Citations []int64 `json:"citations"`
-	}
-	if err := json.Unmarshal([]byte(content), &reply); err != nil {
-		return "", fmt.Errorf("invalid AI reply: %w", err)
-	}
-	if !e.searched || strings.TrimSpace(reply.Answer) == "" || answerURL.MatchString(reply.Answer) {
-		return "", fmt.Errorf("AI reply must follow document search and contain text without links")
-	}
+func render(reply agent.Reply) string {
 	var links []string
-	seen := make(map[int64]bool)
-	for _, id := range reply.Citations {
-		section, ok := e.sections[id]
-		if !ok {
-			return "", fmt.Errorf("AI cited an unread section: %d", id)
-		}
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
+	for _, section := range reply.Citations {
 		title := strings.NewReplacer("[", "（", "]", "）", "\n", " ").Replace(section.Title)
 		links = append(links, fmt.Sprintf("- [%s](%s)", title, section.URL))
 	}
@@ -132,5 +88,5 @@ func (e *evidence) render(content string) (string, error) {
 	if len(links) > 0 {
 		answer += "\n\n相关使用说明：\n" + strings.Join(links, "\n")
 	}
-	return answer, nil
+	return answer
 }

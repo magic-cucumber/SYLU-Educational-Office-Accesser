@@ -1,7 +1,9 @@
 go 1.26.0
 
 use (
+	./agent
 	./indexer
 	./knowledge
+	./qqbot
 	./server
 )
