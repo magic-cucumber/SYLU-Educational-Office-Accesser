@@ -32,6 +32,7 @@ import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.database.dao.ExamEntity
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
@@ -42,7 +43,6 @@ import top.kagg886.eoa.pages.main.home.exam.list.ExamListScreen
 import top.kagg886.eoa.pages.main.home.exam.list.ExamListState
 import top.kagg886.eoa.pages.main.home.exam.list.examListViewModelOrNull
 import top.kagg886.eoa.util.createMenuButtonAnim
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
@@ -63,10 +63,11 @@ fun ExamListContentScreen() = RevealContainer(3, AppInitializeMMKV::tutorialExam
     ExamListScreen {
         val model = examListViewModelOrNull()
         val state = model?.collectAsState()
-        val fabArrow = when (currentLayoutType()) {
+        val fabArrow = when (LocalNavigationSuiteType.current) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
             else -> ContainerArrow.Bottom
         }
 
@@ -217,7 +218,7 @@ fun ExamListContent(
         ExamEmptySection(modifier = modifier.fillMaxSize())
         return
     }
-    val layoutType = currentLayoutType()
+    val layoutType = LocalNavigationSuiteType.current
 
     val lazyListState = remember(state) {
         state?.lazyListState ?: LazyListState()

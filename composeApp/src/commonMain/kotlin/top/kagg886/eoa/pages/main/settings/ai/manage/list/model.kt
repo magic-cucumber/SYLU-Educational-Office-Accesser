@@ -1,6 +1,7 @@
 package top.kagg886.eoa.pages.main.settings.ai.manage.list
 
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.LLMProviderEntity
@@ -23,7 +24,7 @@ class AISettingsListModel(database: AppDatabase) : BaseViewModel<AISettingsListS
             }
     }
 
-    fun delete(item: LLMProviderEntity) = intent {
+    fun delete(item: LLMProviderEntity) = intent("llm-provider-delete-${item.uuid}") {
         dao.delete(item)
         postSideEffect(AISettingsListSideEffect.Toast("成功删除大模型"))
     }

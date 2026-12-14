@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.notice
 
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import kotlinx.coroutines.delay
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.annotation.OrbitExperimental
@@ -83,14 +84,14 @@ class SystemNoticeModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun toggleIncludeAll() = intent {
+    fun toggleIncludeAll() = intent("notice-toggle-include-all") {
         runOn<SystemNoticeState.HaveIncludeAllSettings> {
             setDataUnsafe(includeAll = !state.includeAll)
         }
     }
 
     @OptIn(OrbitExperimental::class)
-    fun toggleExpand(data: SystemNoticeEntity, isExpand: Boolean) = intent {
+    fun toggleExpand(data: SystemNoticeEntity, isExpand: Boolean) = intent("notice-${if (isExpand) "expand" else "collapse"}-${data.id}") {
         runOn<SystemNoticeState.Success> {
             val expand = state.expandableNotices as SnapshotStateSet
             if (isExpand) {
@@ -103,7 +104,7 @@ class SystemNoticeModel(
 
 
     @OptIn(OrbitExperimental::class)
-    fun markAsRead(noticeId: SystemNoticeEntity) = intent {
+    fun markAsRead(noticeId: SystemNoticeEntity) = intent("notice-mark-read-${noticeId.id}") {
         runOn<SystemNoticeState.Success> {
             val success = try {
                 AppLoginPropertiesMMKV.client.markNoticeReadable(noticeId.id)

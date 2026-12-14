@@ -26,6 +26,7 @@ import top.kagg886.eoa.gym.GymSummary
 import top.kagg886.eoa.pages.main.MainRoute
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import top.kagg886.eoa.util.SnackBarType
 import kotlin.time.Duration.Companion.seconds
 
@@ -63,7 +64,7 @@ class GymModel(
         login().join()
     }
 
-    fun login(password: String = AppGymMMKV.password.ifBlank { DEFAULT_PASSWORD }) = intent {
+    fun login(password: String = AppGymMMKV.password.ifBlank { DEFAULT_PASSWORD }) = intent("gym-login") {
         if (!mutex.tryLock()) return@intent
         try {
             refreshData(password)
@@ -75,21 +76,21 @@ class GymModel(
     fun refresh() = login()
 
     @OptIn(OrbitExperimental::class)
-    fun navigateToFilter() = intent {
+    fun navigateToFilter() = intent("gym-open-filter") {
         runOn<GymState.Success> {
             postSideEffect(GymSideEffect.NavigateToFilter)
         }
     }
 
     @OptIn(OrbitExperimental::class)
-    fun filterSummary(index: Int) = intent {
+    fun filterSummary(index: Int) = intent("gym-select-summary-$index") {
         runOn<GymState.Success> {
             if (index !in state.value.keys.indices || index == state.currentSummaryIndex) return@runOn
             reduce { state.copy(currentSummaryIndex = index, lazyListState = LazyListState()) }
         }
     }
 
-    fun retryLogin() = intent {
+    fun retryLogin() = intent("gym-retry-login") {
         if (!mutex.tryLock()) return@intent
         try {
             val failed = state as? GymState.Failed ?: return@intent

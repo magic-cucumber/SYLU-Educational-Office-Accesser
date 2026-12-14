@@ -10,7 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import top.kagg886.eoa.util.currentLayoutType
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.util.isNavigationBar
 
 /** App-specific title, menu and FAB slots around the library's adaptive navigation layout. */
@@ -18,7 +18,7 @@ import top.kagg886.eoa.util.isNavigationBar
 @Composable
 fun NavigationSuiteScaffold(
     modifier: Modifier = Modifier,
-    layoutType: NavigationSuiteType = currentLayoutType(),
+    layoutType: NavigationSuiteType = LocalNavigationSuiteType.current,
     suite: (NavigationSuiteScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {

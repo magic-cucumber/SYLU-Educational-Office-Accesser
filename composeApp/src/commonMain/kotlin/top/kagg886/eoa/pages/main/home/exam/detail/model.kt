@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.exam.detail
 
 import kotlinx.coroutines.delay
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
@@ -94,7 +95,7 @@ class ExamDetailViewModel(
         }
     }
 
-    fun navigateToExamDetailRoute(entity: ExamEntity) = intent {
+    fun navigateToExamDetailRoute(entity: ExamEntity) = intent("exam-timeline-click-${entity.id}") {
         runOn<ExamDetailState.Success> {
             if (entity.id == state.records.id) {
                 postSideEffect(ExamDetailSideEffect.ShowToast("当前页面为此考试历程，无需跳转。"))

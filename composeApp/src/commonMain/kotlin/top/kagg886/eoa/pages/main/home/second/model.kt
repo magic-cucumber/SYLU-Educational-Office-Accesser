@@ -1,6 +1,7 @@
 package top.kagg886.eoa.pages.main.home.second
 
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import io.ktor.network.sockets.*
 import kotlinx.coroutines.*
 import org.orbitmvi.orbit.syntax.Syntax
@@ -53,7 +54,7 @@ class SecondClassModel(
         login().join()
     }
 
-    fun exit() = intent {
+    fun exit() = intent("second-class-exit") {
         AppSecondClassMMKV.clear()
         secondClassDao.clear()
         postSideEffect(SecondClassSideEffect.Toast(level = SnackBarType.Warning, "退出成功"))
@@ -64,7 +65,7 @@ class SecondClassModel(
     fun login(
         vPassword: String = AppSecondClassMMKV.vpnPassword,
         tPassword: String = AppSecondClassMMKV.twPassword,
-    ) = intent {
+    ) = intent("second-class-login") {
         if (tPassword.isBlank()) {
             postSideEffect(SecondClassSideEffect.Toast(level = SnackBarType.Warning, message = "团委网密码不能为空"))
             return@intent

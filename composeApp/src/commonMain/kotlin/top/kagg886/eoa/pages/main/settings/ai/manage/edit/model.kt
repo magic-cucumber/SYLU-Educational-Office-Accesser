@@ -30,6 +30,7 @@ import org.orbitmvi.orbit.annotation.OrbitExperimental
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.LLMProviderEntity
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
 import top.kagg886.util.asKtorLogger
 import top.kagg886.util.http.HttpClient
 import kotlin.io.encoding.Base64
@@ -55,7 +56,7 @@ class LLMProviderEditModel(
     }
 
     @OptIn(ExperimentalUuidApi::class, OrbitExperimental::class)
-    fun save(item: LLMProviderEntity) = intent {
+    fun save(item: LLMProviderEntity) = intent("llm-provider-save-${item.uuid.ifBlank { "new" }}") {
         runOn<LLMProviderEditState.Success> {
             reduce { state.copy(confirming = true) }
         }

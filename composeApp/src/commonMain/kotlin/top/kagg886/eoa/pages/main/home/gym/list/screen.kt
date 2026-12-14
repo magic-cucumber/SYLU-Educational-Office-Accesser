@@ -28,6 +28,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.backend.config.AppInitializeMMKV
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.CollapseListItem
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
@@ -41,7 +42,6 @@ import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.home.gym.GymScreen
 import top.kagg886.eoa.pages.main.home.gym.GymState
 import top.kagg886.eoa.pages.main.home.gym.gymViewModel
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
 import top.kagg886.eoa.util.shared.applyIf
 import top.kagg886.util.toFixed
@@ -53,7 +53,7 @@ fun GymListScreen() = RevealContainer(3, AppInitializeMMKV::tutorialGymList) {
         val state by model.collectAsState()
         // 只有加载成功才展示顶栏刷新与筛选 FAB，加载中或失败时不展示。
         val showAction = state is GymState.Success
-        val fabArrow = when (currentLayoutType()) {
+        val fabArrow = when (LocalNavigationSuiteType.current) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top

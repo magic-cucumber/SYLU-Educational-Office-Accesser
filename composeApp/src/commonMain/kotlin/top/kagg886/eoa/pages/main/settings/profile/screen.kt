@@ -15,13 +15,13 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.dialog.DialogPageScaffold
 import top.kagg886.eoa.pages.main.MainScreen
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.main.settings.list.SettingListRoute
 import top.kagg886.eoa.pages.main.settings.list.SettingsModel
 import top.kagg886.eoa.pages.main.settings.list.SettingsState
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 
 @Serializable
@@ -138,7 +138,7 @@ private val items = listOf<@Composable (SettingsState.Success, Modifier) -> Unit
 private fun ProfileSuccess(
     profile: SettingsState.Success,
 ) {
-    val scope = currentLayoutType()
+    val scope = LocalNavigationSuiteType.current
 
     if (scope.isNavigationBar) {
         items.forEach { item ->

@@ -41,6 +41,8 @@ import top.kagg886.eoa.pages.login.LoginViewModelState
 import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.eoa.pages.welcome.WelcomeSideEffect
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
+import top.kagg886.eoa.util.subIntent
 import top.kagg886.eoa.worker.LightSyncTask
 import top.kagg886.eoa.worker.LightSyncTaskConfig
 import top.kagg886.eoa.worker.canRegister
@@ -154,7 +156,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    fun startSyncForce() = intent {
+    fun startSyncForce() = intent("sync-force") {
         val (lastSyncTime, lastSyncSuccessTime) = try {
             syncDao.getLastSyncTime() to syncDao.getLastSyncSuccessTime()
         } catch (e: Throwable) {
@@ -328,7 +330,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncCalendar(session: SyncSession) = subIntent {
+    private suspend fun syncCalendar(session: SyncSession) = subIntent("sync-calendar") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.calendarSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingSchoolCalendar) }
@@ -339,7 +341,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncTerms(session: SyncSession) = subIntent {
+    private suspend fun syncTerms(session: SyncSession) = subIntent("sync-terms") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.termSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingTermData) }
@@ -350,7 +352,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncCourses(session: SyncSession) = subIntent {
+    private suspend fun syncCourses(session: SyncSession) = subIntent("sync-courses") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.courseSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingCourseData) }
@@ -428,7 +430,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncProfile(session: SyncSession) = subIntent {
+    private suspend fun syncProfile(session: SyncSession) = subIntent("sync-profile") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.profileSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingUserData) }
@@ -438,7 +440,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncExams(session: SyncSession) = subIntent {
+    private suspend fun syncExams(session: SyncSession) = subIntent("sync-exams") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.examSuccess) return@runOn
 
@@ -504,7 +506,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncGpa(session: SyncSession) = subIntent {
+    private suspend fun syncGpa(session: SyncSession) = subIntent("sync-gpa") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.gpaSuccess) return@runOn
 
@@ -578,7 +580,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         }
     }
 
-    private suspend fun syncNotices(session: SyncSession) = subIntent {
+    private suspend fun syncNotices(session: SyncSession) = subIntent("sync-notices") {
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.noticeSuccess) return@runOn
             reduce {
@@ -640,7 +642,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         LightSyncTask.unregister()
     }
 
-    fun logout() = intent {
+    fun logout() = intent("logout") {
         logger.i("开始登出")
         clear0()
         postSideEffect(
@@ -655,7 +657,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         )
     }
 
-    fun toast(type: SnackBarType, message: String) = intent {
+    fun toast(type: SnackBarType, message: String) = intent("toast-${type.name.lowercase()}") {
         postSideEffect(MainRouteViewEffect.Toast(type, message))
     }
 }

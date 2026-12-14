@@ -1,6 +1,7 @@
 package top.kagg886.eoa.pages.main.home.exam.export
 
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import androidx.lifecycle.viewModelScope
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openFileSaver
@@ -17,6 +18,7 @@ import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.sylu_eoa.api.v2.bean.ExamExportOptions
 import top.kagg886.sylu_eoa.api.v2.bean.ExamExportOptions.SelectColumn
+import top.kagg886.sylu_eoa.api.v2.bean.getFieldName
 import top.kagg886.sylu_eoa.api.v2.bean.TERM_ALL_PICKER
 import top.kagg886.sylu_eoa.api.v2.bean.Term
 import kotlin.time.Duration.Companion.seconds
@@ -48,7 +50,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun toggleColumn(column: SelectColumn) = intent {
+    fun toggleColumn(column: SelectColumn) = intent("exam-export-toggle-${column.getFieldName()}") {
         runOn<ExamExportState.Config> {
             val newSelected = if (column in state.selectedColumns) {
                 state.selectedColumns - column
@@ -62,7 +64,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun setFormat(format: ExamExportOptions.Format) = intent {
+    fun setFormat(format: ExamExportOptions.Format) = intent("exam-export-format-${format.name.lowercase()}") {
         runOn<ExamExportState.Config> {
             reduce {
                 state.copy(format = format)
@@ -71,7 +73,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun selectAll() = intent {
+    fun selectAll() = intent("exam-export-select-all") {
         runOn<ExamExportState.Config> {
             reduce {
                 state.copy(selectedColumns = state.columns.toSet())
@@ -80,7 +82,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun deselectAll() = intent {
+    fun deselectAll() = intent("exam-export-deselect-all") {
         runOn<ExamExportState.Config> {
             reduce {
                 state.copy(selectedColumns = emptySet())
@@ -89,7 +91,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun reorderColumns(fromIndex: Int, toIndex: Int) = intent {
+    fun reorderColumns(fromIndex: Int, toIndex: Int) = intent("exam-export-reorder-$fromIndex-to-$toIndex") {
         runOn<ExamExportState.Config> {
             val newColumns = state.columns.toMutableList()
             val item = newColumns.removeAt(fromIndex)
@@ -101,7 +103,7 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
     }
 
     @OptIn(OrbitExperimental::class)
-    fun exportExam() = intent {
+    fun exportExam() = intent("exam-export-submit-${xnm.ifEmpty { "all" }}-${xqm.ifEmpty { "all" }}") {
         runOn<ExamExportState> {
             logger.d("start exam export: $state")
             // 切换到导出状态
@@ -152,11 +154,11 @@ class ExamExportViewModel(private val xnm: String,private val xqm: String) :
         }
     }
 
-    fun cancel() = intent {
+    fun cancel() = intent("exam-export-cancel") {
         postSideEffect(ExamExportSideEffect.NavigateBack)
     }
 
-    fun reset() = intent {
+    fun reset() = intent("exam-export-reset") {
         AppExportMMKV.reset()
         reduce {
             ExamExportState.Config(

@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.course.manage.list
 
 import top.kagg886.eoa.worker.updateAppleExtensions
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.flowOn
@@ -77,7 +78,7 @@ class CourseManageListModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun toggleSystemCourseVisible() = intent {
+    fun toggleSystemCourseVisible() = intent("course-manage-toggle-system") {
         runOn<CourseManageState.Success> {
             val data = courseDao.all(onlyUserAdded = !state.onlyShowUserCourse)
             reduce {
@@ -89,7 +90,7 @@ class CourseManageListModel(
         }
     }
 
-    fun openAddOrEditCourse(data: CourseEntity?) = intent {
+    fun openAddOrEditCourse(data: CourseEntity?) = intent("course-manage-edit-${data?.id ?: "new"}") {
 //        if (Clock.System.todayIn(TimeZone.currentSystemDefault()) !in with(AppSyncMMKV.calender!!) { start..end }) {
 //            postSideEffect(CourseManageSideEffect.Toast("当前未处于学期中，不可编辑/新建课程"))
 //            return@intent
@@ -103,7 +104,7 @@ class CourseManageListModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun deleteCourse(it: CourseEntity) = intent {
+    fun deleteCourse(it: CourseEntity) = intent("course-manage-delete-${it.id}") {
         runOn<CourseManageState.Success> {
             if (!it.isUserAdded) {
                 postSideEffect(CourseManageSideEffect.Toast("系统课程不可删除"))
@@ -116,7 +117,7 @@ class CourseManageListModel(
         }
     }
 
-    fun startExportICS() = intent {
+    fun startExportICS() = intent("course-manage-export-ics") {
         when (val s = state) {
             is CourseManageState.Success -> {
                 postSideEffect(CourseManageSideEffect.StartExportIcs(s.data))
@@ -128,7 +129,7 @@ class CourseManageListModel(
         }
     }
 
-    fun startExportCalender() = intent {
+    fun startExportCalender() = intent("course-manage-export-calendar") {
         when (val s = state) {
             is CourseManageState.Success -> {
                 postSideEffect(CourseManageSideEffect.StartExportCalender(s.data))

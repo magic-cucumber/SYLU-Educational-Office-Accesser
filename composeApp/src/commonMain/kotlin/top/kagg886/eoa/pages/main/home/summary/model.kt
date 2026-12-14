@@ -3,6 +3,7 @@ package top.kagg886.eoa.pages.main.home.summary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -248,7 +249,12 @@ class SummaryModel(
             }
     }
 
-    fun redirectToCourse(it: TodayClass) = intent {
+    fun redirectToCourse(it: TodayClass) = intent(
+        when (it) {
+            is TodayClass.Single -> "summary-course-click-${it.recordId}"
+            is TodayClass.Conflict -> "summary-conflict-click-${it.date.first}"
+        }
+    ) {
         when (it) {
             is TodayClass.Single -> {
                 postSideEffect(

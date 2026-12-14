@@ -25,6 +25,7 @@ import top.kagg886.eoa.pages.main.MainRouteViewState
 import top.kagg886.eoa.pages.main.home.course.detail.CourseDetailRoute
 import top.kagg886.eoa.pages.main.home.summary.TodayClass
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import kotlin.time.Clock
 
 class CoursePageViewModel(
@@ -33,7 +34,7 @@ class CoursePageViewModel(
     database: AppDatabase,
     private val showHolidayCourseFlow: MutableStateFlow<Boolean>
 ) : BaseViewModel<CoursePageState, CoursePageSideEffect>(
-    name = "CoursePageViewModel",
+    name = "CoursePageViewModel-w$weekIndex",
     initial = CoursePageState.Loading
 ) {
 
@@ -188,7 +189,7 @@ class CoursePageViewModel(
             }
     }
 
-    fun navigateToCourseDetail(it: TodayClass.Single) = intent {
+    fun navigateToCourseDetail(it: TodayClass.Single) = intent("course-click-${it.recordId}") {
         postSideEffect(
             CoursePageSideEffect.NavigateToCourseDetail(
                 CourseDetailRoute(
@@ -201,7 +202,7 @@ class CoursePageViewModel(
         )
     }
 
-    fun navigateToConflictDetail(startTime: LocalDateTime, endTime: LocalDateTime) = intent {
+    fun navigateToConflictDetail(startTime: LocalDateTime, endTime: LocalDateTime) = intent("course-conflict-click-${startTime}-${endTime}") {
         postSideEffect(
             CoursePageSideEffect.NavigateToConflictDetail(startTime, endTime)
         )

@@ -38,6 +38,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.config.BuildConfig
 import top.kagg886.eoa.component.OutlinedSecureTextField
@@ -51,7 +52,6 @@ import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.createMenuButtonAnim
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
 import top.kagg886.eoa.util.showSnackBar
@@ -363,7 +363,7 @@ private fun SecondClassScreenContent(
                         )
                     }
 
-                    val suite = currentLayoutType()
+                    val suite = LocalNavigationSuiteType.current
                     val theme = MaterialTheme.colorScheme
                     val linkStyles = TextLinkStyles(
                         style = SpanStyle(

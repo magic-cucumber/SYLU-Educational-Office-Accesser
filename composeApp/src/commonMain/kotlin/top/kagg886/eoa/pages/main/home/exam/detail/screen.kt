@@ -36,6 +36,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.database.dao.ExamEntity
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.BackIconButton
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
@@ -43,7 +44,6 @@ import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.SnackBarType
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
 import top.kagg886.eoa.util.shared.OverlayClip
@@ -135,7 +135,7 @@ private fun ExamDetailScreenSuccess(
     modifier: Modifier = Modifier,
     onExamHistoryNavigate: (ExamEntity) -> Unit
 ) {
-    val design = currentLayoutType()
+    val design = LocalNavigationSuiteType.current
     when (design) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium,

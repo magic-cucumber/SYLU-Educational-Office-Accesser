@@ -9,6 +9,7 @@ import org.orbitmvi.orbit.annotation.OrbitExperimental
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.eoa.pages.main.home.second.SecondClassState
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
 import top.kagg886.sylu_eoa.api.v2.EOAClientProvider
 
 class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name = "LoginViewModel", initial = LoginViewModelState.Empty) {
@@ -26,7 +27,7 @@ class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name 
             }
     }
 
-    fun startLogin(username: String, password: String) = intent {
+    fun startLogin(username: String, password: String) = intent("login-submit") {
         if (state is LoginViewModelState.WaitLogin.Waiting) {
             val oldState = state as LoginViewModelState.WaitLogin.Waiting
             reduce {
@@ -57,7 +58,7 @@ class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name 
     }
 
     @OptIn(OrbitExperimental::class)
-    fun setLoginClient(provider: EOAClientProvider) = intent {
+    fun setLoginClient(provider: EOAClientProvider) = intent("login-select-client-${provider.id}") {
         runOn<LoginViewModelState.WaitLogin.Waiting> {
             AppLoginPropertiesMMKV.clientId = provider.id
             reduce {
@@ -69,7 +70,7 @@ class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name 
     }
 
     @OptIn(OrbitExperimental::class)
-    fun processVerifyCode(code: String?) = intent {
+    fun processVerifyCode(code: String?) = intent("login-verify-code-${if (code == null) "cancel" else "submit"}") {
         runOn<LoginViewModelState.WaitLogin.VerifyCode> {
             if (code == null) {
                 postSideEffect(LoginSideEffect.Toast(SnackBarType.Error, "验证码为空,取消登录"))

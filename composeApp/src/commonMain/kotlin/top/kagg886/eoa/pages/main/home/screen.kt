@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.orbitmvi.orbit.compose.collectAsState
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.adaptive.NavigationSuiteScaffold
 import top.kagg886.eoa.component.adaptive.NavigationSuiteScope
 import top.kagg886.eoa.util.isNavigationBar
@@ -26,14 +27,13 @@ import top.kagg886.eoa.pages.main.home.second.SecondClassRoute
 import top.kagg886.eoa.pages.main.home.summary.SummaryRoute
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
 import top.kagg886.eoa.pages.rootViewModel
-import top.kagg886.eoa.util.currentLayoutType
 
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
     route: EOAHomeModule,
     enableNavigation: Boolean = true,
-    layoutType: NavigationSuiteType = currentLayoutType(),
+    layoutType: NavigationSuiteType = LocalNavigationSuiteType.current,
     suite: (NavigationSuiteScope.() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) = MainScreen {

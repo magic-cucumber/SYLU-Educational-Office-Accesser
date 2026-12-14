@@ -28,6 +28,7 @@ import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.AppLog
 import top.kagg886.backend.database.dao.log
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 
@@ -37,7 +38,7 @@ class LogcatModel(private val database: AppDatabase) : BaseViewModel<LogcatState
         all().join()
     }
 
-    fun all(level: Severity? = Severity.Info) = intent {
+    fun all(level: Severity? = Severity.Info) = intent("logcat-filter-${level?.name?.lowercase() ?: "all"}") {
         val data = Pager(
             config = PagingConfig(
                 10,
@@ -50,18 +51,18 @@ class LogcatModel(private val database: AppDatabase) : BaseViewModel<LogcatState
         }
     }
 
-    fun clean() = intent {
+    fun clean() = intent("logcat-clean") {
         withContext(Dispatchers.IO) {
             appLogDao.clear()
         }
         postSideEffect(LogcatSideEffect.ShowToast(SnackBarType.Success, "日志已清空"))
     }
 
-    fun test() = intent {
+    fun test() = intent("logcat-test") {
         logger.i("这是一条测试log")
     }
 
-    fun export() = intent {
+    fun export() = intent("logcat-export") {
         val file = FileKit.openFileSaver(
             suggestedName = "EOA log export - ${Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())}",
             defaultExtension = "log",

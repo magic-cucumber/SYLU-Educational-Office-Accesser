@@ -27,6 +27,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.database.dao.CourseEntity
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.BackIconButton
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.adaptive.AdaptiveListItem
@@ -40,7 +41,6 @@ import top.kagg886.eoa.pages.main.home.course.export_ics.CourseExportIcsRoute
 import top.kagg886.eoa.pages.main.home.course.manage.edit.CourseEditRoute
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.SnackBarType
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
 import top.kagg886.eoa.util.shared.OverlayClip
@@ -62,10 +62,11 @@ fun CourseManageListScreen() = RevealContainer(3, AppInitializeMMKV::tutorialCou
     val state by model.collectAsState()
     val menuArrow = ContainerArrow.Bottom
     val surfaceArrow = ContainerArrow.Top
-    val fabArrow = when (currentLayoutType()) {
+    val fabArrow = when (LocalNavigationSuiteType.current) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium,
         NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
         else -> ContainerArrow.Bottom
     }
     val surfaceShape = MaterialTheme.shapes.extraLarge
@@ -166,7 +167,7 @@ fun CourseManageListScreen() = RevealContainer(3, AppInitializeMMKV::tutorialCou
                 .clip(surfaceShape)
                 .revealableAutoMeasured(1, surfaceArrow) {
                     Text(
-                        if (currentLayoutType().isNavigationBar) {
+                        if (LocalNavigationSuiteType.current.isNavigationBar) {
                             "这里是课程管理列表。左右滑动课程，可以编辑或删除。"
                         } else {
                             "这里是课程管理列表。点击铅笔按钮编辑课程，点击垃圾桶按钮删除课程。"

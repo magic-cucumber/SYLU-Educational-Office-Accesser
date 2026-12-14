@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.course.conflict
 
 import kotlinx.datetime.LocalDateTime
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseAndRecord
@@ -20,7 +21,7 @@ class CourseConflictViewModel(
             }
     }
 
-    fun navigateTo(record:CourseRecordEntity) = intent {
+    fun navigateTo(record:CourseRecordEntity) = intent("conflict-course-click-${record.id}") {
         postSideEffect(CourseConflictSideEffect.NavigateToDetail(record.id!!))
     }
 }

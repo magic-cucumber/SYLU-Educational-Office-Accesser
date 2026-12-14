@@ -15,6 +15,8 @@ import ai.koog.prompt.structure.StructuredRequestConfig
 import ai.koog.prompt.structure.json.JsonStructure
 import ai.koog.prompt.structure.json.generator.StandardJsonSchemaGenerator
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
+import top.kagg886.eoa.util.subIntent
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.FileKitDialogSettings
 import io.github.vinceglb.filekit.dialogs.FileKitType
@@ -99,7 +101,7 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun confirmModifyCourse() = intent {
+    fun confirmModifyCourse() = intent("course-save-${courseId ?: "new"}") {
         runOn<CourseEditState.Success> {
             if (state.courseInfo.name.isBlank()) {
                 postSideEffect(CourseEditSideEffect.Toast(SnackBarType.Error, "课程名不能为空"))
@@ -147,7 +149,7 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun addRecord(date: LocalDate) = intent {
+    fun addRecord(date: LocalDate) = intent("course-record-add-$date") {
         runOn<CourseEditState.Success> {
             val record = CourseRecordEntity(
                 id = newDraftRecordId(),
@@ -169,7 +171,7 @@ class CourseEditModel(
         record: CourseRecordEntity,
         startTime: LocalDateTime,
         endTime: LocalDateTime,
-    ) = intent {
+    ) = intent("course-record-update-${record.id}") {
         runOn<CourseEditState.Success> {
             reduce {
                 state.copy(
@@ -186,7 +188,7 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun deleteRecord(record: CourseRecordEntity) = intent {
+    fun deleteRecord(record: CourseRecordEntity) = intent("course-record-delete-${record.id}") {
         runOn<CourseEditState.Success> {
             reduce {
                 state.copy(
@@ -197,7 +199,7 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun selectLLMKey(it: LLMProviderEntity) = intent {
+    fun selectLLMKey(it: LLMProviderEntity) = intent("course-select-llm-${it.uuid}") {
         runOn<CourseEditState.Success> {
             reduce {
                 state.copy(
@@ -207,7 +209,7 @@ class CourseEditModel(
         }
     }
 
-    fun generateCourseByAI(it: String) = intent {
+    fun generateCourseByAI(it: String) = intent("course-ai-generate-text") {
         postSideEffect(
             CourseEditSideEffect.Toast(
                 SnackBarType.Info,
@@ -215,15 +217,13 @@ class CourseEditModel(
             )
         )
 
-        val sub = generateCourseByAIInternal {
+        generateCourseByAIInternal {
             text("请解析以下课程描述并输出符合 CourseAddReturn 的 JSON:")
             text(it)
         }
-
-        sub.join()
     }
 
-    fun generateCourseByImage() = intent {
+    fun generateCourseByImage() = intent("course-ai-generate-image") {
         val picker =
             FileKit.openFilePicker(type = FileKitType.Image, dialogSettings = FileKitDialogSettings.createDefault())
 
@@ -241,7 +241,7 @@ class CourseEditModel(
 
         val byt = picker.readBytes()
 
-        val sub = generateCourseByAIInternal {
+        generateCourseByAIInternal {
             text("请理解图片中的内容，并输出符合 CourseAddReturn 的 JSON:")
             image(
                 AttachmentSource.Image(
@@ -252,8 +252,6 @@ class CourseEditModel(
                 )
             )
         }
-
-        sub.join()
     }
 
     private fun examples(firstDay: LocalDate): List<CourseAddReturn> {
@@ -282,7 +280,7 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    private fun generateCourseByAIInternal(build: RequestMessagePartsBuilder.() -> Unit) = intent {
+    private suspend fun generateCourseByAIInternal(build: RequestMessagePartsBuilder.() -> Unit) = subIntent("course-ai-generate-execute") {
         runOn<CourseEditState.Success> {
             val config = state.selectLLMKey
             val executor = llmExecutors[config]

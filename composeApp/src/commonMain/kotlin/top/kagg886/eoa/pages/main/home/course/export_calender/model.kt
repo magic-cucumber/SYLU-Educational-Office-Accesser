@@ -1,6 +1,7 @@
 package top.kagg886.eoa.pages.main.home.course.export_calender
 
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.*
 import kotlinx.datetime.DateTimeUnit
@@ -31,7 +32,7 @@ class CourseExportCalenderModel(
         Unit
 
     @OptIn(OrbitExperimental::class, ExperimentalUuidApi::class)
-    fun exportCalender(manager: CalendarManager) = intent {
+    fun exportCalender(manager: CalendarManager) = intent("export-calendar") {
         val term = AppSyncMMKV.picker!!.default.asDisplay()
         val calendar = manager.getCalendar(AppInitializeMMKV.calendarId)
             ?: manager.createCalendar("SYLU-EOA ${term.xnm}年度${term.xqm}学期课程表")

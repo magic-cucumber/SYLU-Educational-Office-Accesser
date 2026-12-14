@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import org.orbitmvi.orbit.syntax.Syntax
@@ -47,12 +48,12 @@ class WelcomeViewModel : BaseViewModel<WelcomeViewModelState, WelcomeSideEffect>
             }
     }
 
-    fun completeWelcome() = intent {
+    fun completeWelcome() = intent("welcome-complete") {
         AppInitializeMMKV.initialize = true
         postSideEffect(WelcomeSideEffect.NavigateToLogin)
     }
 
-    fun completeWelcomeWithoutTutorial() = intent {
+    fun completeWelcomeWithoutTutorial() = intent("welcome-complete-skip-tutorial") {
         AppInitializeMMKV.tutorialSummary = false
         AppInitializeMMKV.tutorialCourseList = false
         AppInitializeMMKV.tutorialCourseManage = false

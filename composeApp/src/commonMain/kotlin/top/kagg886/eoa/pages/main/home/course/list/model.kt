@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.course.list
 
 import androidx.compose.foundation.pager.PagerState
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -107,7 +108,7 @@ class CourseListViewModel(
         return (minuteHeightPx * elapsedMinutes).roundToInt()
     }
 
-    fun selectToWeek(data: Int? = null) = intent {
+    fun selectToWeek(data: Int? = null) = intent("course-select-week-${data?.plus(1) ?: "current"}") {
         val s = state
         if (s !is CourseListState.DataAccessible) {
             postSideEffect(CourseListSideEffect.Toast("正在加载中，请稍等片刻"))
@@ -135,7 +136,7 @@ class CourseListViewModel(
         }
     }
 
-    fun refresh() = intent {
+    fun refresh() = intent("course-list-refresh") {
         if (syncState is MainRouteViewState.SyncFailed) {
             // 非首次同步则展示脏数据
             if (syncState.haveDirtyData) {

@@ -1,6 +1,7 @@
 package top.kagg886.eoa.pages.main.home.course.export_ics
 
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.subIntent
 import androidx.lifecycle.viewModelScope
 import io.github.vinceglb.filekit.FileKit
 import io.github.vinceglb.filekit.dialogs.openFileSaver
@@ -31,11 +32,11 @@ class CourseExportIcsModel(
 ) {
     private val dao = database.courseRecordDao()
     override suspend fun Syntax<CourseExportIcsState, CourseIcsExportSideEffect>.init() {
-        exportICS().join()
+        exportICS()
     }
 
     @OptIn(OrbitExperimental::class)
-    fun exportICS() = intent {
+    private suspend fun exportICS() = subIntent("export-ics") {
         reduce {
             CourseExportIcsState("正在获取数据库...")
         }
@@ -91,7 +92,7 @@ class CourseExportIcsModel(
         )
         if (file == null) {
             postSideEffect(CourseIcsExportSideEffect.NavigateBack("用户取消导出"))
-            return@intent
+            return@subIntent
         }
         file.writeString(ics)
         postSideEffect(CourseIcsExportSideEffect.NavigateBack("导出成功"))

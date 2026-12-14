@@ -33,6 +33,7 @@ import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.update.detail.UpdateInfo
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
 import top.kagg886.util.asKtorLogger
 import top.kagg886.util.http.HttpClient
 import kotlin.time.Clock
@@ -197,39 +198,40 @@ class RootViewModel(database: AppDatabase) :
         state.color.value = color
     }
 
-    fun postShowHolidayCourse(bool: Boolean) = intent {
+    fun postShowHolidayCourse(bool: Boolean) = intent("setting-show-holiday-course-$bool") {
         state.showHolidayCourse.value = bool
     }
 
-    fun postNewThemeSetting(theme: AppSettingsMMKVType.AppTheme) = intent {
+    fun postNewThemeSetting(theme: AppSettingsMMKVType.AppTheme) = intent("setting-theme-${theme.name.lowercase()}") {
         state.theme.value = theme
     }
 
-    fun postEOAModuleSetting(module: List<EOAHomeModule>) = intent {
-        state.module.value = module
-    }
+    fun postEOAModuleSetting(module: List<EOAHomeModule>) =
+        intent("setting-home-modules-${module.joinToString("-") { it.name.lowercase() }}") {
+            state.module.value = module
+        }
 
     fun postSyncTimeSetting(time: Duration) = intent {
         state.syncDuration.value = time
     }
 
-    fun postSystemWidgetRadiusSetting(enabled: Boolean) = intent {
+    fun postSystemWidgetRadiusSetting(enabled: Boolean) = intent("setting-widget-radius-$enabled") {
         state.systemWidgetRadius.value = enabled
     }
 
-    fun postShowExperimentClassSetting(enabled: Boolean) = intent {
+    fun postShowExperimentClassSetting(enabled: Boolean) = intent("setting-show-experiment-class-$enabled") {
         state.showExperimentClass.value = enabled
     }
 
-    fun postHideWeekendCourseSetting(enabled: Boolean) = intent {
+    fun postHideWeekendCourseSetting(enabled: Boolean) = intent("setting-hide-weekend-course-$enabled") {
         state.hideWeekendCourse.value = enabled
     }
 
-    fun postEnableCrashReportSetting(enabled: Boolean) = intent {
+    fun postEnableCrashReportSetting(enabled: Boolean) = intent("setting-enable-crash-report-$enabled") {
         state.enableCrashReport.value = enabled
     }
 
-    fun postEnableAISetting(enabled: Boolean) = intent {
+    fun postEnableAISetting(enabled: Boolean) = intent("setting-enable-ai-$enabled") {
         state.enableAI.value = enabled
     }
 
@@ -250,7 +252,7 @@ class RootViewModel(database: AppDatabase) :
     }
 
 
-    fun checkUpdate(silent: Boolean = true) = intent {
+    fun checkUpdate(silent: Boolean = true) = intent("check-update-${if (silent) "silent" else "manual"}") {
         val info = try {
             client.get("https://${BuildConfig.MESSAGE_GITEE_HOST}/api/v5/repos/kagg886/sylu-educational-office-accesser/releases/latest")
                 .body<UpdateInfo>()
@@ -266,7 +268,7 @@ class RootViewModel(database: AppDatabase) :
         }
     }
 
-    fun checkAnnouncement() = intent {
+    fun checkAnnouncement() = intent("check-announcement") {
         val latest = try {
             client.get("https://${BuildConfig.MESSAGE_GITEE_HOST}/kagg886/sylu-educational-office-accesser/raw/master-4.0/runtime/broadcast.md")
                 .bodyAsBytes().decodeToString()

@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
 import kotlinx.coroutines.Dispatchers
@@ -69,16 +70,16 @@ class ExamListViewModel(
 
 
 
-    fun navigateToFilter() = intent {
+    fun navigateToFilter() = intent("exam-open-filter") {
         postSideEffect(ExamListSideEffect.NavigateToFilter)
     }
 
-    fun navigateToDetail(it: ExamEntity) = intent {
+    fun navigateToDetail(it: ExamEntity) = intent("exam-click-${it.id}") {
         postSideEffect(ExamListSideEffect.NavigateToDetail(it.id!!))
     }
 
     @OptIn(OrbitExperimental::class)
-    fun navigateToStatistic() = intent {
+    fun navigateToStatistic() = intent("exam-open-statistic") {
         runOn<ExamListState.Success> {
             val (year, terms) = state.selector[state.currentYearIndex]
             val term = terms[state.currentTermIndex]
@@ -90,7 +91,7 @@ class ExamListViewModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun navigateToExport() = intent {
+    fun navigateToExport() = intent("exam-open-export") {
         runOn<ExamListState.Success> {
             val (year, terms) = state.selector[state.currentYearIndex]
             val term = terms[state.currentTermIndex]
@@ -142,7 +143,7 @@ class ExamListViewModel(
         degree: DegreeFilter = DegreeFilter.ALL,
         currentYearIndex: Int? = null,
         currentTermIndex: Int? = null,
-    ) = intent {
+    ) = intent("exam-filter-${type.name.lowercase()}-${degree.name.lowercase()}-y${currentYearIndex ?: "def"}-t${currentTermIndex ?: "def"}") {
         val originTerms = (state as? ExamListState.Success)?.selector
 
         reduce {

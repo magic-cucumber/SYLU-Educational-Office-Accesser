@@ -21,6 +21,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.database.dao.LLMProviderEntity
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.BackIconButton
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.adaptive.AdaptiveListItem
@@ -32,7 +33,6 @@ import top.kagg886.eoa.pages.main.MainScreen
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.main.settings.ai.manage.edit.AISettingsManagerEditRoute
 import top.kagg886.eoa.util.SnackBarType
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 
 /**
@@ -73,10 +73,11 @@ private fun AISettingsContent(
     onDelete: (LLMProviderEntity) -> Unit,
 ) {
     val nav = LocalNavController.current
-    val fabArrow = when (currentLayoutType()) {
+    val fabArrow = when (LocalNavigationSuiteType.current) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium,
         NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
         else -> ContainerArrow.Bottom
     }
 
@@ -117,7 +118,7 @@ private fun AISettingsContent(
                 .padding(paddingValues)
                 .revealableAutoMeasured(0, ContainerArrow.Top) {
                     Text(
-                        if (currentLayoutType().isNavigationBar) {
+                        if (LocalNavigationSuiteType.current.isNavigationBar) {
                             "这里会显示已经保存的模型。左右滑动模型，可以编辑或删除配置。"
                         } else {
                             "这里会显示已经保存的模型。点击铅笔按钮编辑，点击垃圾桶按钮删除。"

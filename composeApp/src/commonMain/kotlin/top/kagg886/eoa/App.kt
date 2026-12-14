@@ -6,6 +6,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -41,6 +42,7 @@ import top.kagg886.eoa.pages.update.detail.UpdateInfo
 import top.kagg886.eoa.theme.AppTheme
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.handleDeepLink
+import top.kagg886.eoa.util.rememberCurrentLayoutInfo
 import top.kagg886.eoa.util.shared.LocalShareTransitionScope
 import top.kagg886.eoa.util.showSnackBar
 import top.kagg886.util.*
@@ -58,6 +60,10 @@ val LocalGlobalViewModelStoreOwner = staticCompositionLocalOf<ViewModelStoreOwne
 }
 
 val LocalDatabase = staticCompositionLocalOf<AppDatabase> {
+    error("not provided")
+}
+
+val LocalNavigationSuiteType = staticCompositionLocalOf<NavigationSuiteType> {
     error("not provided")
 }
 
@@ -154,7 +160,11 @@ fun App(controller: DeeplinkController = rememberDeepLinkController()) = Composi
             //业务
             Surface(Modifier.fillMaxSize()) {
                 SharedTransitionLayout {
-                    CompositionLocalProvider(LocalShareTransitionScope provides this) {
+                    (val size, val type) = rememberCurrentLayoutInfo()
+                    LaunchedEffect(size) {
+                        "App.kt".asTaggedLogger.d("当前窗口大小：${size.width} x ${size.height}")
+                    }
+                    CompositionLocalProvider(LocalShareTransitionScope provides this, LocalNavigationSuiteType provides type) {
                         NavHost(
                             modifier = Modifier.fillMaxSize(),
                             navController = nav,

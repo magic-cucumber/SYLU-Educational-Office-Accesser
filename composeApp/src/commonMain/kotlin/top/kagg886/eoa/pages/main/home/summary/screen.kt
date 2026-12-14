@@ -43,6 +43,7 @@ import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.backend.database.dao.CourseExtendEntity
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
@@ -59,7 +60,6 @@ import top.kagg886.eoa.pages.main.home.notice.SystemNoticeState
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
 import top.kagg886.eoa.pages.rootViewModel
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
@@ -82,17 +82,19 @@ fun SummaryScreen() {
     ) {
         val nav = LocalNavController.current
 
-        val suiteArrow = when (currentLayoutType()) {
+        val suiteArrow = when (LocalNavigationSuiteType.current) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
             else -> ContainerArrow.End
         }
 
-        val fabArrow = when (currentLayoutType()) {
+        val fabArrow = when (LocalNavigationSuiteType.current) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
             else -> ContainerArrow.Bottom
         }
 
@@ -195,7 +197,7 @@ private fun SummaryContentV2(
     onCourseItemClicked: (TodayClass) -> Unit = {}
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val suiteType = currentLayoutType()
+        val suiteType = LocalNavigationSuiteType.current
         val expandedContent = !suiteType.isNavigationBar && maxWidth >= 720.dp
         val horizontalContentPadding = if (expandedContent) 32.dp else 16.dp
         val contentPadding = if (expandedContent) {

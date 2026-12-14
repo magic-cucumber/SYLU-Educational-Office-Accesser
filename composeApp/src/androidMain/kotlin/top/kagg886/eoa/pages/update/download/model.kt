@@ -15,6 +15,7 @@ import okio.Path
 import okio.buffer
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.subIntent
 import top.kagg886.util.*
 import top.kagg886.util.http.HttpClient
 
@@ -26,7 +27,7 @@ import top.kagg886.util.http.HttpClient
  */
 class DownloadModel(private val url: String) : BaseViewModel<DownloadState, DownloadSideEffect>(name = "DownloadModel", initial = DownloadState.Fetching) {
     override suspend fun Syntax<DownloadState, DownloadSideEffect>.init() {
-        startDownload().join()
+        startDownload()
     }
 
     private val client = HttpClient {
@@ -45,7 +46,7 @@ class DownloadModel(private val url: String) : BaseViewModel<DownloadState, Down
         client.close()
     }
 
-    private fun startDownload() = intent {
+    private suspend fun startDownload() = subIntent("update-download-apk") {
         reduce { DownloadState.Fetching }
         val path = try {
             withContext(Dispatchers.IO) {
@@ -84,7 +85,7 @@ class DownloadModel(private val url: String) : BaseViewModel<DownloadState, Down
                     SnackBarType.Error
                 )
             )
-            return@intent
+            return@subIntent
         }
 
         reduce {

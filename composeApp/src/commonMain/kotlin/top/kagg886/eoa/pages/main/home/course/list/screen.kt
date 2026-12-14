@@ -32,6 +32,7 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
@@ -44,7 +45,6 @@ import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.createMenuButtonAnim
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
 import top.kagg886.eoa.util.shared.OverlayClip
 import top.kagg886.eoa.util.shared.rememberSharedContentState
@@ -73,15 +73,17 @@ fun CourseListScreen() = RevealContainer(4, AppInitializeMMKV::tutorialCourseLis
     val currentPage = pagerState?.currentPage
     val allWeek = dataAccessibleState?.allWeek
     val isCurrentTerm = state is CourseListState.Success
-    val fabArrow = when (currentLayoutType()) {
+    val fabArrow = when (LocalNavigationSuiteType.current) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium,
         NavigationSuiteType.NavigationBar -> ContainerArrow.Top
+
         else -> ContainerArrow.Bottom
     }
-    val fabShape = when (currentLayoutType()) {
+    val fabShape = when (LocalNavigationSuiteType.current) {
         NavigationSuiteType.WideNavigationRailExpanded,
         NavigationSuiteType.NavigationDrawer -> FloatingActionButtonDefaults.extendedFabShape
+
         else -> FloatingActionButtonDefaults.shape
     }
     val homeFabModifier = Modifier

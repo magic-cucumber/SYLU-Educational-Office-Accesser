@@ -4,6 +4,7 @@ import kotlinx.coroutines.CompletableDeferred
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.config.AppGymMMKV
 import top.kagg886.eoa.util.BaseViewModel
+import top.kagg886.eoa.util.intent
 
 class GymLoginModel(
     private val result: CompletableDeferred<String?>,
@@ -18,14 +19,14 @@ class GymLoginModel(
         }
     }
 
-    fun confirm(password: String) = intent {
+    fun confirm(password: String) = intent("gym-login-confirm") {
         if (password.isBlank() || state.submitting) return@intent
         result.complete(password)
         reduce { state.copy(submitting = true) }
         postSideEffect(GymLoginSideEffect.Dismiss)
     }
 
-    fun cancel() = intent {
+    fun cancel() = intent("gym-login-cancel") {
         if (state.submitting) return@intent
         result.complete(null)
         reduce { state.copy(submitting = true) }

@@ -24,7 +24,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import top.kagg886.eoa.util.currentLayoutType
+import top.kagg886.eoa.LocalNavigationSuiteType
 
 /**
  * ================================================
@@ -38,7 +38,7 @@ internal annotation class AdaptiveListItemDsl
 
 @Composable
 fun AdaptiveListItem(
-    layout: NavigationSuiteType = currentLayoutType(),
+    layout: NavigationSuiteType = LocalNavigationSuiteType.current,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
     overlineContent: (@Composable () -> Unit)? = null,

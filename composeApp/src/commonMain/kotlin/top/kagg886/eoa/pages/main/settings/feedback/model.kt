@@ -35,6 +35,7 @@ import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.eoa.config.BuildConfig
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.eoa.util.intent
 import top.kagg886.util.Platform
 import top.kagg886.util.asKtorLogger
 import top.kagg886.util.http.HttpClient
@@ -168,7 +169,7 @@ class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
         reduce { FeedbackState.Success() }
     }
 
-    fun submit(message: String) = intent {
+    fun submit(message: String) = intent("feedback-submit") {
         runOn<FeedbackState.Success> {
             logger.i("准备提交。内容\n$message")
             submitUnsafe(message)

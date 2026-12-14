@@ -35,6 +35,7 @@ import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.eoa.component.BackIconButton
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.LocalNavController
+import top.kagg886.eoa.LocalNavigationSuiteType
 import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
 import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
@@ -42,7 +43,6 @@ import top.kagg886.eoa.pages.main.home.exam.list.content.ExamNotificationItemBea
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.eoa.util.SnackBarType
-import top.kagg886.eoa.util.currentLayoutType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
 import top.kagg886.eoa.util.shared.OverlayClip
@@ -146,7 +146,7 @@ private fun CourseDetailScreenSuccess(
     state: CourseDetailState.Success?,
     modifier: Modifier = Modifier
 ) {
-    val design = currentLayoutType()
+    val design = LocalNavigationSuiteType.current
     when (design) {
         NavigationSuiteType.ShortNavigationBarCompact,
         NavigationSuiteType.ShortNavigationBarMedium,
@@ -414,7 +414,7 @@ private fun UpcomingExams(
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
 
-            if (!currentLayoutType().isNavigationBar) {
+            if (!LocalNavigationSuiteType.current.isNavigationBar) {
                 for (chunk in notifications.chunked(2)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -528,7 +528,7 @@ private fun ClassSchedule(
             )
         )
 
-        if (!currentLayoutType().isNavigationBar) {
+        if (!LocalNavigationSuiteType.current.isNavigationBar) {
             for (record in (state?.records ?: List(6) { null }).chunked(2)) {
                 Row(
                     modifier,
