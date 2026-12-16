@@ -6,6 +6,7 @@ import kotlin.time.Clock
 import top.kagg886.sylu_eoa.api.v2.BadCredentialsException
 import top.kagg886.sylu_eoa.api.v2.EOAClient
 import top.kagg886.sylu_eoa.api.v2.EOAClientException
+import top.kagg886.sylu_eoa.api.v2.EOAClientUrlConfig
 import top.kagg886.sylu_eoa.api.v2.InvalidCredentialsException
 import top.kagg886.sylu_eoa.api.v2.NeedCaptchaException
 import top.kagg886.sylu_eoa.api.v2.Storage
@@ -17,6 +18,7 @@ import kotlin.time.ExperimentalTime
 import kotlin.uuid.Uuid
 
 internal class TestEOAClient : EOAClient {
+    override val urlConfig: EOAClientUrlConfig = EOAClientUrlConfig.Default
     private val timeZone = TimeZone.currentSystemDefault()
 
     @OptIn(ExperimentalTime::class)

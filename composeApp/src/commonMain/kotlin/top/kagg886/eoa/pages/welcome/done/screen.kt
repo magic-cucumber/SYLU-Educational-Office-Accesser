@@ -114,18 +114,7 @@ fun WelcomeDoneScreen() {
                 )
 
                 Text(
-                    text = buildAnnotatedString {
-                        append("准备好您的")
-                        withLink(
-                            link = LinkAnnotation.Url(
-                                "https://jxw.${BuildConfig.MESSAGE_API_ENDPOINT}/",
-                                linkStyle
-                            )
-                        ) {
-                            append("教务网")
-                        }
-                        append("账号密码，我们马上出发！")
-                    },
+                    text = "准备好您的教务网账号密码，我们马上出发！",
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )

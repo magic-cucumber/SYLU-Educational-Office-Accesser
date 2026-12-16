@@ -132,7 +132,7 @@ private fun ExamStatisticSuccess(state: ExamStatisticState.Success) {
             StatisticItem(label = "学分绩点", value = avgScoreMultiPoint.toFixed(2))
         }
 
-        ReferenceText()
+        ReferenceText(state.realUrl)
     }
 }
 
@@ -161,7 +161,15 @@ private fun StatisticItem(
 }
 
 @Composable
-private fun ReferenceText() {
+private fun ReferenceText(url: String?) {
+    if (url == null) {
+        Text(
+            text = "数据仅供参考。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        return
+    }
     val linkStyle = TextLinkStyles(
         style = SpanStyle(
             color = MaterialTheme.colorScheme.primary,
@@ -174,7 +182,7 @@ private fun ReferenceText() {
             append("数据仅供参考，真实数据请以 ")
             withLink(
                 LinkAnnotation.Url(
-                    url = "https://jxw.${BuildConfig.MESSAGE_API_ENDPOINT}/xsxy/xsxyqk_cxXsxyqkIndex.html?gnmkdm=N105515&layout=default",
+                    url = url,
                     styles = linkStyle
                 )
             ) {

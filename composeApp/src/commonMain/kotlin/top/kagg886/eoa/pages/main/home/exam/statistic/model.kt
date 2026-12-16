@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.home.exam.statistic
 
 import top.kagg886.eoa.util.BaseViewModel
 import org.orbitmvi.orbit.syntax.Syntax
+import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.backend.database.AppDatabase
 
 /**
@@ -39,6 +40,7 @@ class ExamStatisticModel(database: AppDatabase, private val year: String, privat
                     avgScore = avgScore,
                     avgPoint = avgPoint,
                     avgScoreMultiPoint = avgScoreMultiPoint,
+                    realUrl = AppLoginPropertiesMMKV.client.urlConfig.examStatusUrl
                 )
             }
     }
@@ -57,6 +59,9 @@ sealed interface ExamStatisticState {
         val avgScore: Double?,
         val avgPoint: Double?,
         val avgScoreMultiPoint: Double?,
+
+
+        val realUrl: String?,
     ) : ExamStatisticState
 }
 

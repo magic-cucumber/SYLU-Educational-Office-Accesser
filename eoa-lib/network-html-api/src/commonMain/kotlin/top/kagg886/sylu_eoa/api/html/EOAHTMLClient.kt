@@ -36,6 +36,10 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
 internal class EOAHTMLClient : EOAClient {
+    override val urlConfig: EOAClientUrlConfig = EOAClientUrlConfig(
+        forgetPasswordUrl = "https://jxw.${BuildConfig.MESSAGE_API_ENDPOINT}/pwdmgr/retake/index.zf",
+        examStatusUrl = "https://jxw.${BuildConfig.MESSAGE_API_ENDPOINT}/xsxy/xsxyqk_cxXsxyqkIndex.html?gnmkdm=N105515&layout=default"
+    )
     private var storage by Delegates.notNull<StorageCookieStorage>()
     override var username by Delegates.notNull<String>()
     override var password by Delegates.notNull<String>()

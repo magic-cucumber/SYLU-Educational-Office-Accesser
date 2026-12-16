@@ -28,6 +28,9 @@ import top.kagg886.sylu_eoa.api.v2.bean.UserProfile
  * 5. 调用 logout 方法登出系统
  */
 interface EOAClient {
+
+    val urlConfig: EOAClientUrlConfig
+
     /**
      * 获取用户的个人资料信息
      * @return 包含个人信息的用户资料

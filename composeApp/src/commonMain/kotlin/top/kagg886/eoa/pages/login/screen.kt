@@ -55,6 +55,7 @@ fun LoginScreen() {
     val model = viewModel { LoginViewModel() }
     val state by model.collectAsState()
 
+    val uri = LocalUriHandler.current
     val nav = LocalNavController.current
     val snack = LocalSnackBarHost.current
     model.collectSideEffect {
@@ -82,17 +83,20 @@ fun LoginScreen() {
             is LoginSideEffect.NavigateToCaptcha -> {
                 nav.navigate(CaptchaRoute(it.byte))
             }
+
+            is LoginSideEffect.OpenBrowser -> {
+                uri.openUri(it.url)
+            }
         }
     }
 
-    val uri = LocalUriHandler.current
     LoginScreenContent(
         state = state,
         onLoginButtonClicked = { username, password ->
             model.startLogin(username, password)
         },
         onForgetPasswordButtonClicked = {
-            uri.openUri("https://jxw.${BuildConfig.MESSAGE_API_ENDPOINT}/pwdmgr/retake/index.zf")
+            model.openForgetPasswordButtonClicked()
         },
         onLoginBackendChanged = {
             model.setLoginClient(it)

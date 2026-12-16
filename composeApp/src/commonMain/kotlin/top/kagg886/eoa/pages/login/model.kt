@@ -69,6 +69,17 @@ class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name 
         }
     }
 
+    fun openForgetPasswordButtonClicked() = intent("login-open-forget-password-button") {
+        runOn<LoginViewModelState.WaitLogin.Waiting> {
+            val url = AppLoginPropertiesMMKV.client.urlConfig.forgetPasswordUrl
+            if (url == null) {
+                postSideEffect(LoginSideEffect.Toast(SnackBarType.Warning,"该后端未提供找回密码地址"))
+                return@runOn
+            }
+            postSideEffect(LoginSideEffect.OpenBrowser(url))
+        }
+    }
+
     @OptIn(OrbitExperimental::class)
     fun processVerifyCode(code: String?) = intent("login-verify-code-${if (code == null) "cancel" else "submit"}") {
         runOn<LoginViewModelState.WaitLogin.VerifyCode> {
@@ -125,6 +136,6 @@ sealed interface LoginSideEffect {
             return byte.contentHashCode()
         }
     }
-
+    data class OpenBrowser(val url:String): LoginSideEffect
     data class Toast(val type: SnackBarType, val message: String) : LoginSideEffect
 }

@@ -39,6 +39,7 @@ import top.kagg886.sylu_eoa.api.graduate.config.BuildConfig
 import top.kagg886.sylu_eoa.api.html.util.RSA
 import top.kagg886.sylu_eoa.api.v2.BadCredentialsException
 import top.kagg886.sylu_eoa.api.v2.EOAClient
+import top.kagg886.sylu_eoa.api.v2.EOAClientUrlConfig
 import top.kagg886.sylu_eoa.api.v2.NeedCaptchaException
 import top.kagg886.sylu_eoa.api.v2.RetryLimitException
 import top.kagg886.sylu_eoa.api.v2.Storage
@@ -67,6 +68,10 @@ import kotlin.time.ExperimentalTime
 import kotlin.time.Instant
 
 internal class EOAGraduateClient : EOAClient {
+    override val urlConfig: EOAClientUrlConfig = EOAClientUrlConfig.Default.copy(
+        forgetPasswordUrl = "https://yjsgl.${BuildConfig.MESSAGE_API_ENDPOINT}/home/forgotpwd?f=stulogin",
+        examStatusUrl = "https://yjsgl.${BuildConfig.MESSAGE_API_ENDPOINT}/student/default/index"
+    )
     private var storage by Delegates.notNull<StorageCookieStorage>()
     override var username by Delegates.notNull<String>()
     override var password by Delegates.notNull<String>()
