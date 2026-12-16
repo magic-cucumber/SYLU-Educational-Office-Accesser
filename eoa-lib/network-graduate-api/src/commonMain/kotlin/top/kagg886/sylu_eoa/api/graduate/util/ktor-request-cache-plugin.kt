@@ -6,10 +6,13 @@ import io.ktor.client.request.*
 import io.ktor.utils.io.core.*
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import okio.ByteString
 import top.kagg886.util.asTaggedLogger
+import kotlin.coroutines.cancellation.CancellationException
 
 
 internal class RequestMergePluginConfig {
@@ -32,7 +35,7 @@ internal val RequestMergePlugin = createClientPlugin(
 ) {
     val config = pluginConfig
     val logger = "RequestMergePlugin".asTaggedLogger
-    val cache = mutableMapOf<String, Deferred<HttpClientCall>>()
+    val cache = mutableMapOf<String, Deferred<Result<HttpClientCall>>>()
     val lock = Mutex()
 
     suspend fun Send.Sender.intercept(it: HttpRequestBuilder): HttpClientCall {
@@ -40,30 +43,31 @@ internal val RequestMergePlugin = createClientPlugin(
         val deferred = lock.withLock {
             cache.getOrPut(fingerprint) {
                 async {
-                    logger.d("start to proceed request: $fingerprint (${it.url.build()})")
+                    // async 继承 HttpClient 的 Job，普通请求异常只交给等待者处理。
+                    try {
+                        logger.d("start to proceed request: $fingerprint (${it.url.build()})")
 
-                    //this response should be read more times, so we must wrap it.
-                    val data = proceed(it).save()
-
-                    lock.withLock {
+                        //this response should be read more times, so we must wrap it.
+                        val data = proceed(it).save()
                         logger.d("execute complete, now let's remove deferred from cache")
-                        cache.remove(fingerprint)
+                        Result.success(data)
+                    } catch (e: CancellationException) {
+                        logger.d("execute cancelled. fingerprint=$fingerprint", e)
+                        throw e
+                    } catch (e: Exception) {
+                        logger.d("execute failed. fingerprint=$fingerprint", e)
+                        Result.failure(e)
+                    } finally {
+                        logger.d("execute done, now remove fingerprint: $fingerprint")
+                        withContext(NonCancellable) {
+                            lock.withLock { cache.remove(fingerprint) }
+                        }
                     }
-
-                    data
                 }
             }
         }
-        val result = runCatching {
-            logger.d("wait $fingerprint")
-            deferred.await()
-        }
-
-        lock.withLock {
-            cache.remove(fingerprint)
-        }
-
-        return result.getOrThrow()
+        logger.d("wait $fingerprint")
+        return deferred.await().getOrThrow()
     }
 
     on(Send, Send.Sender::intercept)
