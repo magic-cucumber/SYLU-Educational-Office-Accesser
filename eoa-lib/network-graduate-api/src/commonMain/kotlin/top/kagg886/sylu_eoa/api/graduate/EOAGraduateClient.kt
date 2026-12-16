@@ -462,11 +462,21 @@ internal class EOAGraduateClient : EOAClient {
                 append("termcode", "${term.xnm}-${term.xqm}")
             }).body<InternalClassReturn>()
 
-        val tables = result.rows
+        data class LessonSlot(val number: Int, val table: ClassTable, val courseId: String = table.id)
+
+        data class CourseKey(
+            val date: LocalDate,
+            val courseId: String,
+            val name: String,
+            val teacher: String,
+            val room: String,
+        )
+
+        val lessonSlots = result.rows
             .filter { it.jcid != 40 }
             .flatMap { row ->
                 val lessonNumber = row.jcid.toLessonNumber()
-                val (startTime, endTime) = getTimeByLessonNumber(lessonNumber)
+                val [startTime, endTime] = getTimeByLessonNumber(lessonNumber)
 
                 row.cells().flatMapIndexed { dayIndex, cell ->
                     cell?.parseCell()?.flatMap { course ->
@@ -475,7 +485,7 @@ internal class EOAGraduateClient : EOAClient {
                                 .plus(week - 1, DateTimeUnit.WEEK)
                                 .plus(dayIndex, DateTimeUnit.DAY)
 
-                            ClassTable(
+                            val table = ClassTable(
                                 id = "${course.name}|${course.teacher}|${course.room}",
                                 name = course.name,
                                 teacher = course.teacher,
@@ -489,10 +499,30 @@ internal class EOAGraduateClient : EOAClient {
                                 startTime = date.atTime(startTime),
                                 endTime = date.atTime(endTime),
                             )
+                            LessonSlot(lessonNumber, table)
                         }
                     }.orEmpty()
                 }
             }
+
+        val groups = lessonSlots.groupBy { (val table, val courseId) ->
+            (val name, val teacher, val room, val startTime) = table
+            CourseKey(startTime.date, courseId, name, teacher, room)
+        }
+        val tables = buildList {
+            for (group in groups.values) {
+                val slots = group.sortedBy { it.number }
+                var start = 0
+                for ([index, slot] in slots.withIndex()) {
+                    // 只看节次是否连续，跨午休也合并，重复节次不拆分。
+                    val next = slots.getOrNull(index + 1)
+                    if (next != null && next.number <= slot.number + 1) continue
+
+                    add(slots[start].table.copy(endTime = slot.table.endTime))
+                    start = index + 1
+                }
+            }
+        }
 
         return ClassReturn(
             extend = emptyList(),

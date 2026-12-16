@@ -522,23 +522,55 @@ internal class EOAHTMLClient : EOAClient {
             }
         ).body<InternalClassReturn>()
 
-        val tables = doc.kbList.flatMap { i ->
+        data class LessonSlot(val number: Int, val table: ClassTable, val courseId: String)
+
+        data class CourseKey(
+            val date: LocalDate,
+            val courseId: String,
+            val name: String,
+            val teacher: String,
+            val room: String,
+        )
+
+        val lessonSlots = doc.kbList.flatMap { i ->
+            val tableId = i.toString().encodeToByteArray().toByteString().md5().hex()
             i.rangeAllTerm.flatMap { weekNumber ->
+                val date = firstDay.plus(weekNumber - 1, DateTimeUnit.WEEK)
+                    .plus(i.dayInWeek.toInt() - 1, DateTimeUnit.DAY)
+
                 i.rangeEveryDay.map { lessonNumber ->
-                    val time = getTimeByLessonNumber(lessonNumber)
-                    ClassTable(
-                        id = i.toString().encodeToByteArray().toByteString().md5().hex(),
+                    val [startTime, endTime] = getTimeByLessonNumber(lessonNumber)
+                    val table = ClassTable(
+                        id = tableId,
                         name = i.name,
                         teacher = i.teacher,
                         room = i.room,
                         score = i.score,
                         classType = i.classType,
                         isDegreeProgram = i.isDegreeProgram,
-                        startTime = firstDay.plus(weekNumber - 1, DateTimeUnit.WEEK)
-                            .plus(i.dayInWeek.toInt() - 1, DateTimeUnit.DAY).atTime(time.first),
-                        endTime = firstDay.plus(weekNumber - 1, DateTimeUnit.WEEK)
-                            .plus(i.dayInWeek.toInt() - 1, DateTimeUnit.DAY).atTime(time.second),
+                        startTime = date.atTime(startTime),
+                        endTime = date.atTime(endTime),
                     )
+                    LessonSlot(lessonNumber, table, courseId = i.id)
+                }
+            }
+        }
+
+        val groups = lessonSlots.groupBy { slot ->
+            val table = slot.table
+            CourseKey(table.startTime.date, slot.courseId, table.name, table.teacher, table.room)
+        }
+        val tables = buildList {
+            for (group in groups.values) {
+                val slots = group.sortedBy { it.number }
+                var start = 0
+                for ([index, slot] in slots.withIndex()) {
+                    // 只看节次是否连续，跨午休也合并，重复节次不拆分。
+                    val next = slots.getOrNull(index + 1)
+                    if (next != null && next.number <= slot.number + 1) continue
+
+                    add(slots[start].table.copy(endTime = slot.table.endTime))
+                    start = index + 1
                 }
             }
         }
