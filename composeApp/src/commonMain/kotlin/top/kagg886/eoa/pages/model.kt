@@ -96,6 +96,9 @@ class RootViewModel(private val database: AppDatabase) :
         CrashReporterPrivacyTransformer.init(AppInitializeMMKV.sensitives)
         val handle = CrashReporterPrivacyTransformer.addSensitiveWordsChangeListener {
             AppInitializeMMKV.sensitives = it
+            intent {
+                state.sensitive.emit(it.values.flatten().distinct().sorted())
+            }
         }
         addCloseable(object : AutoCloseable {
             override fun close() {
@@ -364,7 +367,8 @@ data class RootState(
     val hideWeekendCourse: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.hideWeekendCourse),
     val enableAI: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.enableAI),
     val enableCrashReport: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.enableCrashReport),
-    val animationSpeed: MutableStateFlow<Float> = MutableStateFlow(AppSettingsMMKV.animationSpeed)
+    val animationSpeed: MutableStateFlow<Float> = MutableStateFlow(AppSettingsMMKV.animationSpeed),
+    val sensitive: MutableStateFlow<List<String>> = MutableStateFlow(AppInitializeMMKV.sensitives.values.flatten().distinct().sorted()),
 )
 
 sealed interface RootEffect {

@@ -3,33 +3,40 @@ package top.kagg886.eoa.pages.main.settings.advanced
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlexBox
+import androidx.compose.foundation.layout.FlexWrap
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
 import androidx.compose.material.icons.filled.Animation
 import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.PrivateConnectivity
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.eygraber.compose.placeholder.PlaceholderHighlight
+import com.eygraber.compose.placeholder.material3.placeholder
+import com.eygraber.compose.placeholder.material3.shimmer
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
-import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.eoa.LocalNavController
-import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.component.BackIconButton
+import top.kagg886.eoa.component.CollapseListItem
 import top.kagg886.eoa.component.Slider
 import top.kagg886.eoa.pages.logcat.LogcatRoute
 import top.kagg886.eoa.pages.main.MainScreen
 import top.kagg886.eoa.pages.rootViewModel
-import top.kagg886.eoa.util.SnackBarType
-import top.kagg886.eoa.util.showSnackBar
+import top.kagg886.util.toFixed
 import kotlin.math.roundToInt
 
 @Serializable
@@ -44,8 +51,10 @@ fun AdvancedSettingsScreen() = MainScreen {
     val rootState by rootModel.collectAsState()
     val enableCrashReport by rootState.enableCrashReport.collectAsState()
     val animationSpeed by rootState.animationSpeed.collectAsState()
+    val sensitive by rootState.sensitive.collectAsState()
 
     AdvancedSettingsScreenContent(
+        sensitive = sensitive,
         enableCrashReport = enableCrashReport,
         onEnableCrashReportChanged = rootModel::postEnableCrashReportSetting,
         animationSpeed = animationSpeed,
@@ -69,6 +78,7 @@ fun AdvancedSettingsScreen() = MainScreen {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun AdvancedSettingsScreenContent(
+    sensitive: List<String>,
     enableCrashReport: Boolean,
     onEnableCrashReportChanged: (Boolean) -> Unit,
     animationSpeed: Float,
@@ -150,6 +160,51 @@ private fun AdvancedSettingsScreenContent(
                     )
                 },
             )
+
+            var expand by remember { mutableStateOf(false) }
+            CollapseListItem(
+                expanded = expand,
+                onExpandedChange = { expand = it },
+                title = {
+                    ListItem(
+                        content = {
+                            Text("敏感词列表")
+                        },
+                        supportingContent = {
+                            Text(
+                                text = if (expand) "点击条目以显示具体的敏感词" else "这些词汇不会进入日志，仅供调试用"
+                            )
+                        },
+                        leadingContent = {
+                            Icon(Icons.Default.PrivateConnectivity, contentDescription = "privacy words")
+                        }
+                    )
+                }
+            ) {
+                FlexBox(
+                    modifier = Modifier.fillMaxWidth(),
+                    config = { wrap(FlexWrap.Wrap) }
+                ) {
+                    for (i in sensitive) {
+                        var show by remember { mutableStateOf(false) }
+                        AssistChip(
+                            modifier = Modifier.padding(start = 8.dp),
+                            onClick = { show = !show },
+                            shape = RoundedCornerShape(8.dp),
+                            label = {
+                                Text(
+                                    text = when {
+                                        show -> i
+                                        i.length <= 6 -> "******"
+                                        else -> "${i.take(3)}***${i.takeLast(3)}"
+                                    }
+                                )
+                            },
+                        )
+                    }
+                }
+
+            }
 
             ListItem(
                 content = { Text("系统日志") },

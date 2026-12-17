@@ -25,6 +25,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -56,7 +58,7 @@ fun CollapseListItem(
                 imageVector = Icons.Default.ExpandMore,
                 contentDescription = if (expanded) "收起" else "展开",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (enabled) 1f else 0.38f),
-                modifier = Modifier.rotate(rotate)
+                modifier = Modifier.rotate(rotate).padding(ListItemDefaults.ContentPadding.calculateLeftPadding(LocalLayoutDirection.current))
             )
         }
 
