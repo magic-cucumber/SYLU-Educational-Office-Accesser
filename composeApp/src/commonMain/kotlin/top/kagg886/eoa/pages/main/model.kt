@@ -49,6 +49,7 @@ import top.kagg886.eoa.worker.canRegister
 import top.kagg886.eoa.worker.isRegister
 import top.kagg886.eoa.worker.register
 import top.kagg886.eoa.worker.unregister
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.sylu_eoa.api.v2.BadCredentialsException
 import top.kagg886.sylu_eoa.api.v2.EOAClient
 import top.kagg886.sylu_eoa.api.v2.InvalidCredentialsException
@@ -434,7 +435,13 @@ class MainRouteViewModel(val database: AppDatabase) :
         runOn<MainRouteViewState.SyncProcess> {
             if (session.checkpoint.profileSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingUserData) }
-            AppSyncMMKV.profile = session.client.getUserProfile()
+            val profile = session.client.getUserProfile()
+            CrashReporterPrivacyTransformer.clearFromSourceStartsWith("account:profile")
+            CrashReporterPrivacyTransformer.addSensitiveWords(profile.name, "account:profile")
+            CrashReporterPrivacyTransformer.addSensitiveWords(profile.id, "account:profile")
+            CrashReporterPrivacyTransformer.addSensitiveWords(profile.phone, "account:profile")
+            CrashReporterPrivacyTransformer.addSensitiveWords(profile.email, "account:profile")
+            AppSyncMMKV.profile = profile
             session.commit({ it.copy(profileSuccess = true) })
             logger.i("成功同步用户信息")
         }
@@ -626,6 +633,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         clearAppleExtensions()
         AppSecondClassMMKV.clear()
         AppGymMMKV.clear()
+        CrashReporterPrivacyTransformer.clearFromSourceStartsWith("account:")
 
         database.noticeDao().clear()
         database.examNotificationDao().clear()

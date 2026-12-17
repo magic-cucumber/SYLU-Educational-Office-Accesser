@@ -11,6 +11,7 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
+import okio.ByteString.Companion.encodeUtf8
 import org.orbitmvi.orbit.annotation.OrbitExperimental
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.config.AppGymMMKV
@@ -28,6 +29,7 @@ import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.intent
 import top.kagg886.eoa.util.SnackBarType
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -165,6 +167,13 @@ class GymModel(
     ): GymState.Success? {
         var password = initialPassword
         while (true) {
+            if (password.isNotEmpty()) {
+                CrashReporterPrivacyTransformer.addSensitiveWords(password, "account:gym:model")
+                CrashReporterPrivacyTransformer.addSensitiveWords(
+                    password.encodeUtf8().md5().hex(),
+                    "account:gym:model"
+                )
+            }
             GymClient(AppLoginPropertiesMMKV.username).use { client ->
                 try {
                     withTimeout(30.seconds) { client.login(password) }

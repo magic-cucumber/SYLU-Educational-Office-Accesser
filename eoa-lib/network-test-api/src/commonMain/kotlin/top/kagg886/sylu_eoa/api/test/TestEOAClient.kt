@@ -101,7 +101,7 @@ internal class TestEOAClient : EOAClient {
             avatar = avatar,
             email = "anon@tokyo.com",
             phone = "1145141919810",
-            id = "1",
+            id = "210102200001011234",
             policy = "群众",
             language = "日语"
         )

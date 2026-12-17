@@ -31,6 +31,7 @@ import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.LLMProviderEntity
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.intent
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.util.asKtorLogger
 import top.kagg886.util.http.HttpClient
 import kotlin.io.encoding.Base64
@@ -60,6 +61,10 @@ class LLMProviderEditModel(
         runOn<LLMProviderEditState.Success> {
             reduce { state.copy(confirming = true) }
         }
+
+        val draftSource = if (item.uuid.isNotBlank()) "llm:provider:${item.uuid}" else "llm:provider:draft"
+        CrashReporterPrivacyTransformer.addSensitiveWords(item.modelKey, draftSource)
+        CrashReporterPrivacyTransformer.addSensitiveWords(item.baseUrl, draftSource)
 
         //verify AI
 
@@ -185,6 +190,10 @@ class LLMProviderEditModel(
         )
 
         dao.insert(target)
+        CrashReporterPrivacyTransformer.clearFromSourceStartsWith("llm:provider:draft")
+        CrashReporterPrivacyTransformer.clearFromSourceStartsWith("llm:provider:${target.uuid}")
+        CrashReporterPrivacyTransformer.addSensitiveWords(target.modelKey, "llm:provider:${target.uuid}")
+        CrashReporterPrivacyTransformer.addSensitiveWords(target.baseUrl, "llm:provider:${target.uuid}")
         postSideEffect(
             LLMProviderEditSideEffect.Toast(
                 SnackBarType.Success,

@@ -1,6 +1,5 @@
-package top.kagg886.crashreporter.client
+package top.kagg886.sensitive
 
-import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -143,6 +142,84 @@ class CrashReporterPrivacyTransformerTest {
         } finally {
             removeSensitiveWords("aba", "test")
             removeSensitiveWords("ba中", "test")
+        }
+    }
+
+    @Test
+    fun clearFromSourceStartsWithRemovesOnlyMatchingPrefix() = with(transformer) {
+        init(
+            mapOf(
+                "account:user" to setOf("alice"),
+                "account:id" to setOf("123456"),
+                "llm:key" to setOf("sk-secret"),
+            ),
+        )
+        val changes = mutableListOf<Map<String, Set<String>>>()
+        val listener = addSensitiveWordsChangeListener { changes.add(it) }
+        try {
+            assertTrue(clearFromSourceStartsWith("account:"))
+            assertFalse(isSensitiveWord("alice"))
+            assertFalse(isSensitiveWord("123456"))
+            assertTrue(isSensitiveWord("sk-secret"))
+            assertEquals("alice 123456 *********", transfer("alice 123456 sk-secret"))
+            assertEquals(listOf(mapOf("llm:key" to setOf("sk-secret"))), changes)
+        } finally {
+            removeSensitiveWordsChangeListener(listener)
+            clear()
+        }
+    }
+
+    @Test
+    fun clearFromSourceStartsWithIgnoresEmptyOrUnmatchedPrefix() = with(transformer) {
+        init(
+            mapOf(
+                "account:user" to setOf("alice"),
+                "llm:key" to setOf("sk-secret"),
+            ),
+        )
+        val changes = mutableListOf<Map<String, Set<String>>>()
+        val listener = addSensitiveWordsChangeListener { changes.add(it) }
+        try {
+            assertFalse(clearFromSourceStartsWith(""))
+            assertFalse(clearFromSourceStartsWith("other:"))
+            assertTrue(isSensitiveWord("alice"))
+            assertTrue(isSensitiveWord("sk-secret"))
+            assertEquals("***** *********", transfer("alice sk-secret"))
+            assertTrue(changes.isEmpty())
+        } finally {
+            removeSensitiveWordsChangeListener(listener)
+            clear()
+        }
+    }
+
+    @Test
+    fun clearFromSourceStartsWithKeepsSharedWordFromOtherPrefix() = with(transformer) {
+        init(
+            mapOf(
+                "account:secret" to setOf("shared"),
+                "llm:secret" to setOf("shared", "only-llm"),
+            ),
+        )
+        val changes = mutableListOf<Map<String, Set<String>>>()
+        val listener = addSensitiveWordsChangeListener { changes.add(it) }
+        try {
+            assertTrue(clearFromSourceStartsWith("account:"))
+            assertTrue(isSensitiveWord("shared"))
+            assertEquals("****** ********", transfer("shared only-llm"))
+            assertEquals(listOf(mapOf("llm:secret" to setOf("shared", "only-llm"))), changes)
+            assertTrue(clearFromSourceStartsWith("llm:"))
+            assertFalse(isSensitiveWord("shared"))
+            assertEquals("shared only-llm", transfer("shared only-llm"))
+            assertEquals(
+                listOf(
+                    mapOf("llm:secret" to setOf("shared", "only-llm")),
+                    emptyMap(),
+                ),
+                changes,
+            )
+        } finally {
+            removeSensitiveWordsChangeListener(listener)
+            clear()
         }
     }
 }

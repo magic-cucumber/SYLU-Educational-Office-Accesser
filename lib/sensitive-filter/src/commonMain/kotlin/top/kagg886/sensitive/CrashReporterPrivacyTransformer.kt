@@ -58,6 +58,22 @@ object CrashReporterPrivacyTransformer {
         listeners.value.forEach { it.onSensitiveWordsChanged(emptyMap()) }
     }
 
+    fun clearFromSourceStartsWith(prefix: String): Boolean {
+        if (prefix.isEmpty()) return false
+        while (true) {
+            val before = state.value
+            val groups = before.wordsBySource
+            val updated = groups.filterKeys { !it.startsWith(prefix) }
+            if (updated.size == groups.size) return false
+            if (state.compareAndSet(before, State(updated))) {
+                listeners.value.forEach { listener ->
+                    listener.onSensitiveWordsChanged(updated.mapValues { it.value.toSet() })
+                }
+                return true
+            }
+        }
+    }
+
     private inline fun updateWords(source: String, transform: (Set<String>) -> Set<String>): Boolean {
         while (true) {
             val before = state.value

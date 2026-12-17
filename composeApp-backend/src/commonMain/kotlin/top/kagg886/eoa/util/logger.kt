@@ -41,11 +41,11 @@ class DatabaseLogger(private val appLogDao: AppLogDao) : LogWriter() {
         scope.launch {
             appLogDao.insert(
                 AppLog(
-                    tag = tag,
+                    tag = CrashReporterPrivacyTransformer.transfer(tag),
                     level = severity,
                     message = CrashReporterPrivacyTransformer.transfer(message),
                     time = Clock.System.now(),
-                    stacktrace = throwable?.stackTraceToString()
+                    stacktrace = throwable?.stackTraceToString()?.let(CrashReporterPrivacyTransformer::transfer)
                 )
             )
         }

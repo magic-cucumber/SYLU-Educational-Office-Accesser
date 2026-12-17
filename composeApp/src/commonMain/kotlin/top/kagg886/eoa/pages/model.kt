@@ -14,16 +14,21 @@ import io.ktor.client.plugins.logging.Logging
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.ContentType
+import io.ktor.http.encodeURLParameter
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
+import okio.ByteString.Companion.encodeUtf8
 import org.orbitmvi.orbit.syntax.Syntax
+import top.kagg886.backend.config.AppGymMMKV
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
+import top.kagg886.backend.config.AppSecondClassMMKV
 import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSettingsMMKVType
+import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.AppLog
 import top.kagg886.sensitive.CrashReporterPrivacyTransformer
@@ -51,7 +56,7 @@ fun rootViewModel(): RootViewModel {
     }
 }
 
-class RootViewModel(database: AppDatabase) :
+class RootViewModel(private val database: AppDatabase) :
     BaseViewModel<RootState, RootEffect>(name = "RootViewModel", initial = RootState()) {
     private val client = HttpClient {
         install(ContentNegotiation) {
@@ -97,6 +102,57 @@ class RootViewModel(database: AppDatabase) :
                 CrashReporterPrivacyTransformer.removeSensitiveWordsChangeListener(handle)
             }
         })
+
+        AppLoginPropertiesMMKV.username.takeIf { it.isNotEmpty() }?.let {
+            CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:login:bootstrap")
+        }
+        AppLoginPropertiesMMKV.password.takeIf { it.isNotEmpty() }?.let {
+            CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:login:bootstrap")
+        }
+
+        AppSyncMMKV.profile?.let { profile ->
+            profile.name.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:profile:bootstrap")
+            }
+            profile.id.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:profile:bootstrap")
+            }
+            profile.phone.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:profile:bootstrap")
+            }
+            profile.email.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:profile:bootstrap")
+            }
+        }
+
+        AppSecondClassMMKV.vpnPassword.takeIf { it.isNotEmpty() }?.let {
+            CrashReporterPrivacyTransformer.addSensitiveWords(it, "account:second-class:bootstrap")
+        }
+        AppSecondClassMMKV.twPassword.takeIf { it.isNotEmpty() }?.let { twPassword ->
+            CrashReporterPrivacyTransformer.addSensitiveWords(twPassword, "account:second-class:bootstrap")
+            CrashReporterPrivacyTransformer.addSensitiveWords(
+                twPassword.encodeURLParameter(),
+                "account:second-class:bootstrap"
+            )
+        }
+
+        AppGymMMKV.password.takeIf { it.isNotEmpty() }?.let { password ->
+            CrashReporterPrivacyTransformer.addSensitiveWords(password, "account:gym:bootstrap")
+            CrashReporterPrivacyTransformer.addSensitiveWords(
+                password.encodeUtf8().md5().hex(),
+                "account:gym:bootstrap"
+            )
+        }
+
+        database.llmProviderDao().all().forEach { provider ->
+            val source = "llm:provider:${provider.uuid}"
+            provider.modelKey.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, source)
+            }
+            provider.baseUrl.takeIf { it.isNotEmpty() }?.let {
+                CrashReporterPrivacyTransformer.addSensitiveWords(it, source)
+            }
+        }
 
         val currentVersion = "${BuildConfig.APP_VERSION_NAME}:${BuildConfig.APP_VERSION_CODE}"
         if (currentVersion != AppInitializeMMKV.currentVersion) {

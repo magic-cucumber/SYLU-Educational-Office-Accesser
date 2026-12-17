@@ -10,6 +10,7 @@ import top.kagg886.backend.config.AppLoginPropertiesMMKV
 import top.kagg886.eoa.pages.main.home.second.SecondClassState
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.intent
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.sylu_eoa.api.v2.EOAClientProvider
 
 class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name = "LoginViewModel", initial = LoginViewModelState.Empty) {
@@ -35,6 +36,8 @@ class LoginViewModel : BaseViewModel<LoginViewModelState, LoginSideEffect>(name 
             }
             logger.i("开始登录")
             try {
+                CrashReporterPrivacyTransformer.addSensitiveWords(username, "account:login")
+                CrashReporterPrivacyTransformer.addSensitiveWords(password, "account:login")
                 AppLoginPropertiesMMKV.client.username = username
                 AppLoginPropertiesMMKV.client.password = password
                 AppLoginPropertiesMMKV.client.captchaHandler = {

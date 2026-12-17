@@ -1,8 +1,9 @@
 package top.kagg886.eoa.pages.main.home.second
 
+import io.ktor.client.network.sockets.SocketTimeoutException
+import io.ktor.http.encodeURLParameter
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.intent
-import io.ktor.network.sockets.*
 import kotlinx.coroutines.*
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.annotation.OrbitExperimental
@@ -16,6 +17,7 @@ import top.kagg886.eoa.second.TWUser
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.vpn.VPNClient
 import top.kagg886.eoa.vpn.bean.CaptchaReturn
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.util.race
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
@@ -57,6 +59,7 @@ class SecondClassModel(
     fun exit() = intent("second-class-exit") {
         AppSecondClassMMKV.clear()
         secondClassDao.clear()
+        CrashReporterPrivacyTransformer.clearFromSourceStartsWith("account:second-class:")
         postSideEffect(SecondClassSideEffect.Toast(level = SnackBarType.Warning, "退出成功"))
         reduce { SecondClassState.RequireLogin<Nothing>("", "") }
     }
@@ -69,6 +72,15 @@ class SecondClassModel(
         if (tPassword.isBlank()) {
             postSideEffect(SecondClassSideEffect.Toast(level = SnackBarType.Warning, message = "团委网密码不能为空"))
             return@intent
+        }
+
+        CrashReporterPrivacyTransformer.addSensitiveWords(vPassword, "account:second-class:login")
+        CrashReporterPrivacyTransformer.addSensitiveWords(tPassword, "account:second-class:login")
+        if (tPassword.isNotEmpty()) {
+            CrashReporterPrivacyTransformer.addSensitiveWords(
+                tPassword.encodeURLParameter(),
+                "account:second-class:login"
+            )
         }
 
         runOn<SecondClassState.RequireLogin<*>> {
