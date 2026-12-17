@@ -13,6 +13,11 @@
     "name": "教育邮箱登录",
     "url": "https://email.sylu.edu.cn",
     "description": "教育邮箱网页版，隶属于网易企业邮箱。\n申请密码时请前往\\'今日校园\\'申请。"
+  },
+  {
+    "name": "学术资源门户",
+    "url": "https://xszy.sylu.edu.cn/login",
+    "description": "登录后可以在浏览器内访问Google等网站。"
   }
 ]
 
