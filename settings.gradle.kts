@@ -36,7 +36,6 @@ plugins {
 
 include(":composeApp")
 include(":iosApp:bridge")
-include(":crashApp")
 include(":androidApp")
 include(":composeApp-backend")
 include(":eoa-lib:network-core")
@@ -51,3 +50,5 @@ include(":lib:ics-generator")
 include(":lib:calender-exporter-v2")
 include(":lib:rsa")
 include(":lib:ktor-platform-engine")
+include(":lib:crash-reporter:client")
+include(":lib:sensitive-filter")

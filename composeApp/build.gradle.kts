@@ -83,7 +83,8 @@ kotlin {
             implementation(libs.cryptography.provider.optimal)
 
             implementation(project.dependencies.project(":composeApp-backend"))
-            implementation(project.dependencies.project(":crashApp"))
+            implementation(project.dependencies.project(":lib:crash-reporter:client"))
+            implementation(project.dependencies.project(":lib:sensitive-filter"))
             implementation(project.dependencies.project(":util"))
             //方便切换到闭源后端
             implementation(project.dependencies.project(":eoa-lib:network-html-api"))

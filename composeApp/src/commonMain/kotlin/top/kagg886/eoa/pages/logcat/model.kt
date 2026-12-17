@@ -13,7 +13,6 @@ import io.github.vinceglb.filekit.sink
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.IO
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.chunked
 import kotlinx.coroutines.plus
@@ -27,10 +26,10 @@ import org.orbitmvi.orbit.annotation.OrbitExperimental
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.AppLog
 import top.kagg886.backend.database.dao.log
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.intent
 import kotlin.time.Clock
-import kotlin.time.Duration.Companion.seconds
 
 class LogcatModel(private val database: AppDatabase) : BaseViewModel<LogcatState, LogcatSideEffect>(name = "LogcatModel", initial = LogcatState.Loading) {
     private val appLogDao = database.appLogDao()
@@ -92,9 +91,11 @@ class LogcatModel(private val database: AppDatabase) : BaseViewModel<LogcatState
                     sink.writeString(
                         data.joinToString("\n") { bean ->
                             val stacktrace = bean.stacktrace?.let { "\n${it}" } ?: ""
-                            with(bean) {
-                                "$time ${level.name.take(1)}/$tag: $message$stacktrace"
-                            }
+                            CrashReporterPrivacyTransformer.transfer(
+                                with(bean) {
+                                    "$time ${level.name.take(1)}/$tag: $message$stacktrace"
+                                }
+                            )
                         }
                     )
                     sink.flush()

@@ -26,6 +26,7 @@ object AppInitializeMMKV :
     val initializeFlow: StateFlow<Boolean>
         field: MutableStateFlow<Boolean> = MutableStateFlow(initialize)
 
+    override var sensitives: Map<String, Set<String>> by json("sensitives", emptyMap())
     override var currentVersion: String by string("current-app-version", "")
     override var calendarId: String by string("calendarId", "")
     override var size: Pair<Int, Int> by json("size", 800 to 600)
@@ -43,6 +44,7 @@ object AppInitializeMMKV :
 }
 
 sealed interface AppInitializeMMKVType {
+    var sensitives: Map<String, Set<String>>
     var initialize: Boolean
     var currentVersion: String
     var calendarId: String

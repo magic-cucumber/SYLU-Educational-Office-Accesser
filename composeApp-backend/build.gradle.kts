@@ -47,6 +47,7 @@ kotlin {
 
             api(project.dependencies.project(":eoa-lib:network-core"))
             implementation(project.dependencies.project(":util"))
+            implementation(project.dependencies.project(":lib:sensitive-filter"))
             api(project.dependencies.project(":second-class"))
             api(project.dependencies.project(":gym"))
         }

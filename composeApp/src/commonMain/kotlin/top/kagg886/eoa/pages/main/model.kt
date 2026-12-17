@@ -627,7 +627,7 @@ class MainRouteViewModel(val database: AppDatabase) :
         AppSecondClassMMKV.clear()
         AppGymMMKV.clear()
 
-        database.examDao().clear()
+        database.noticeDao().clear()
         database.examNotificationDao().clear()
         database.gpaSummaryDao().clear()
         database.gpaDao().clear()

@@ -11,6 +11,7 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
 import top.kagg886.backend.database.dao.AppLog
 import top.kagg886.backend.database.dao.AppLogDao
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import kotlin.time.Clock
 
 /**
@@ -42,7 +43,7 @@ class DatabaseLogger(private val appLogDao: AppLogDao) : LogWriter() {
                 AppLog(
                     tag = tag,
                     level = severity,
-                    message = message,
+                    message = CrashReporterPrivacyTransformer.transfer(message),
                     time = Clock.System.now(),
                     stacktrace = throwable?.stackTraceToString()
                 )

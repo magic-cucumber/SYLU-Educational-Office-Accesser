@@ -26,6 +26,7 @@ import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSettingsMMKVType
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.AppLog
+import top.kagg886.sensitive.CrashReporterPrivacyTransformer
 import top.kagg886.eoa.LocalDatabase
 import top.kagg886.eoa.LocalGlobalViewModelStoreOwner
 import top.kagg886.eoa.config.BuildConfig
@@ -87,6 +88,16 @@ class RootViewModel(database: AppDatabase) :
     val appLogDao = database.appLogDao()
 
     override suspend fun Syntax<RootState, RootEffect>.init() {
+        CrashReporterPrivacyTransformer.init(AppInitializeMMKV.sensitives)
+        val handle = CrashReporterPrivacyTransformer.addSensitiveWordsChangeListener {
+            AppInitializeMMKV.sensitives = it
+        }
+        addCloseable(object : AutoCloseable {
+            override fun close() {
+                CrashReporterPrivacyTransformer.removeSensitiveWordsChangeListener(handle)
+            }
+        })
+
         val currentVersion = "${BuildConfig.APP_VERSION_NAME}:${BuildConfig.APP_VERSION_CODE}"
         if (currentVersion != AppInitializeMMKV.currentVersion) {
             appLogDao.clear()
@@ -193,8 +204,7 @@ class RootViewModel(database: AppDatabase) :
         }
 
     }
-
-    fun postNewColorSetting(color: Color) = intent {
+    fun postNewColorSetting(color: Color) = intent("setting-update-theme-color") {
         state.color.value = color
     }
 
