@@ -2,6 +2,7 @@ package top.kagg886.eoa.pages.main.settings.feedback
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import okio.Path
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.crashreporter.client.CrashReporterSession
@@ -10,6 +11,7 @@ import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.intent
 import top.kagg886.report.util.openReportSession
+import top.kagg886.report.util.withReportFolder
 import kotlin.time.Duration.Companion.seconds
 
 class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
@@ -25,7 +27,7 @@ class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
         try {
             val session = openReportSession(profile.avatar)
             addCloseable(session)
-            reduce { FeedbackState.Success(false, session) }
+            reduce { FeedbackState.Success(session = session) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -38,6 +40,13 @@ class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
         postSideEffect(FeedbackSideEffect.Toast(SnackBarType.Error, message))
         delay(3.seconds)
         postSideEffect(FeedbackSideEffect.Close)
+    }
+
+    fun toggleCollectFile() = intent("feedback-toggle-collect-file") {
+        runOn<FeedbackState.Success> {
+            if (state.isSubmitting) return@runOn
+            reduce { state.copy(collectFile = !state.collectFile) }
+        }
     }
 
     fun submit(message: String) = intent("feedback-submit") {
@@ -54,8 +63,18 @@ class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
             }
 
             reduce { state.copy(isSubmitting = true) }
+
+            val message = CrashReporterPrivacyTransformer.transfer(message)
+            val func: suspend (String, Path?) -> String = suspend { message, path ->
+                state.session.feedback(message, folder = path).await()
+            }
+
             try {
-                val url = state.session.feedback(CrashReporterPrivacyTransformer.transfer(message), folder = null).await()
+                val url =
+                    if (state.collectFile) withReportFolder("用户反馈:\n$message") { func(message, it) } else func(
+                        message,
+                        null,
+                    )
                 postSideEffect(
                     FeedbackSideEffect.Toast(
                         SnackBarType.Success,
@@ -86,7 +105,7 @@ class FeedbackModel : BaseViewModel<FeedbackState, FeedbackSideEffect>(
 
 sealed interface FeedbackState {
     data object Loading : FeedbackState
-    data class Success(val isSubmitting: Boolean = false, val session: CrashReporterSession) : FeedbackState
+    data class Success(val collectFile: Boolean = true, val isSubmitting: Boolean = false, val session: CrashReporterSession) : FeedbackState
 }
 
 sealed interface FeedbackSideEffect {

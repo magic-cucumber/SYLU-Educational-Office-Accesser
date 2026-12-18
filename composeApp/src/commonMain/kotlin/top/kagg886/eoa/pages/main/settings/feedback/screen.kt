@@ -2,64 +2,18 @@
 
 package top.kagg886.eoa.pages.main.settings.feedback
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import androidx.compose.animation.*
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Save
-import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.FormatBold
-import androidx.compose.material.icons.outlined.FormatItalic
-import androidx.compose.material.icons.outlined.FormatListNumbered
-import androidx.compose.material.icons.outlined.FormatStrikethrough
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.TextIncrease
-import androidx.compose.material.icons.outlined.TextDecrease
-import androidx.compose.material.icons.outlined.Title
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
@@ -71,17 +25,17 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.dokar.sonner.rememberToasterState
 import com.mohamedrejeb.richeditor.model.HeadingStyle
 import com.mohamedrejeb.richeditor.model.RichTextState
 import com.mohamedrejeb.richeditor.model.rememberRichTextState
 import com.mohamedrejeb.richeditor.ui.material3.OutlinedRichTextEditor
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
@@ -118,7 +72,8 @@ fun FeedbackScreen() {
         FeedbackContent(
             state = state,
             onClose = { close() },
-            onSubmit = { model.submit(it) }
+            onSubmit = { model.submit(it) },
+            onToggleCollectFile = { model.toggleCollectFile() },
         )
     }
 }
@@ -127,6 +82,7 @@ fun FeedbackScreen() {
 private fun FeedbackContent(
     state: FeedbackState,
     onSubmit: (String) -> Unit,
+    onToggleCollectFile: () -> Unit,
     onClose: () -> Unit,
 ) {
     AnimatedContent(
@@ -136,9 +92,12 @@ private fun FeedbackContent(
         modifier = Modifier.fillMaxSize()
     ) { loading ->
         if (loading) FeedbackLoadingContent() else {
+            val successState = state as? FeedbackState.Success
             FeedbackSuccessContent(
-                isSubmitting = state is FeedbackState.Success && state.isSubmitting,
+                collectFile = successState?.collectFile ?: true,
+                isSubmitting = successState?.isSubmitting ?: false,
                 onSubmit = onSubmit,
+                onToggleCollectFile = onToggleCollectFile,
                 onClose = onClose,
             )
         }
@@ -169,8 +128,10 @@ private fun FeedbackLoadingContent() =
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeedbackSuccessContent(
+    collectFile: Boolean,
     isSubmitting: Boolean,
     onSubmit: (String) -> Unit,
+    onToggleCollectFile: () -> Unit,
     onClose: () -> Unit
 ) {
     val editorState = rememberRichTextState()
@@ -328,105 +289,160 @@ private fun FeedbackSuccessContent(
                 )
         )
 
-        FeedbackEditorToolbar(state = editorState)
+        FeedbackEditorToolbar(
+            state = editorState,
+            collectFile = collectFile,
+            enabled = !isSubmitting,
+            onToggleCollectFile = onToggleCollectFile,
+        )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun FeedbackEditorToolbar(
     state: RichTextState,
+    collectFile: Boolean,
+    enabled: Boolean,
+    onToggleCollectFile: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var showHeadingMenu by remember { mutableStateOf(false) }
+    val tooltipState = rememberTooltipState()
+    val scope = rememberCoroutineScope()
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
             .imePadding()
             .padding(horizontal = 8.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box {
-            ToolbarIconButton(
-                icon = Icons.Outlined.Title,
-                contentDescription = "Heading",
-                selected = state.currentHeadingStyle.level in 1..6,
-                onClick = { showHeadingMenu = true },
-            )
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box {
+                ToolbarIconButton(
+                    icon = Icons.Outlined.Title,
+                    contentDescription = "Heading",
+                    selected = state.currentHeadingStyle.level in 1..6,
+                    onClick = { showHeadingMenu = true },
+                )
 
-            DropdownMenu(
-                expanded = showHeadingMenu,
-                onDismissRequest = { showHeadingMenu = false },
-            ) {
-                listOf(
-                    HeadingStyle.Normal,
-                    HeadingStyle.H1,
-                    HeadingStyle.H2,
-                    HeadingStyle.H3,
-                    HeadingStyle.H4,
-                    HeadingStyle.H5,
-                    HeadingStyle.H6,
-                ).forEach { heading ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(if (heading == HeadingStyle.Normal) "正文" else "H${heading.level}")
-                        },
-                        trailingIcon = if (state.currentHeadingStyle == heading) {
-                            {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        } else {
-                            null
-                        },
-                        onClick = {
-                            state.setHeadingStyle(heading)
-                            showHeadingMenu = false
-                        },
-                    )
+                DropdownMenu(
+                    expanded = showHeadingMenu,
+                    onDismissRequest = { showHeadingMenu = false },
+                ) {
+                    listOf(
+                        HeadingStyle.Normal,
+                        HeadingStyle.H1,
+                        HeadingStyle.H2,
+                        HeadingStyle.H3,
+                        HeadingStyle.H4,
+                        HeadingStyle.H5,
+                        HeadingStyle.H6,
+                    ).forEach { heading ->
+                        DropdownMenuItem(
+                            text = {
+                                Text(if (heading == HeadingStyle.Normal) "正文" else "H${heading.level}")
+                            },
+                            trailingIcon = if (state.currentHeadingStyle == heading) {
+                                {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                            onClick = {
+                                state.setHeadingStyle(heading)
+                                showHeadingMenu = false
+                            },
+                        )
+                    }
                 }
             }
+
+            ToolbarDivider()
+
+            ToolbarIconButton(
+                icon = Icons.Outlined.FormatBold,
+                contentDescription = "Bold",
+                selected = state.currentSpanStyle.fontWeight == FontWeight.Bold,
+                onClick = { state.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold)) },
+            )
+            ToolbarIconButton(
+                icon = Icons.Outlined.FormatItalic,
+                contentDescription = "Italic",
+                selected = state.currentSpanStyle.fontStyle == FontStyle.Italic,
+                onClick = { state.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic)) },
+            )
+            ToolbarIconButton(
+                icon = Icons.Outlined.FormatStrikethrough,
+                contentDescription = "Strikethrough",
+                selected = state.currentSpanStyle.textDecoration
+                    ?.contains(TextDecoration.LineThrough) == true,
+                onClick = { state.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) },
+            )
+
+            ToolbarDivider()
+
+            ToolbarIconButton(
+                icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
+                contentDescription = "Bulleted list",
+                selected = state.isUnorderedList,
+                onClick = { state.toggleUnorderedList() },
+            )
+            ToolbarIconButton(
+                icon = Icons.Outlined.FormatListNumbered,
+                contentDescription = "Numbered list",
+                selected = state.isOrderedList,
+                onClick = { state.toggleOrderedList() },
+            )
         }
 
         ToolbarDivider()
 
-        ToolbarIconButton(
-            icon = Icons.Outlined.FormatBold,
-            contentDescription = "Bold",
-            selected = state.currentSpanStyle.fontWeight == FontWeight.Bold,
-            onClick = { state.toggleSpanStyle(SpanStyle(fontWeight = FontWeight.Bold)) },
-        )
-        ToolbarIconButton(
-            icon = Icons.Outlined.FormatItalic,
-            contentDescription = "Italic",
-            selected = state.currentSpanStyle.fontStyle == FontStyle.Italic,
-            onClick = { state.toggleSpanStyle(SpanStyle(fontStyle = FontStyle.Italic)) },
-        )
-        ToolbarIconButton(
-            icon = Icons.Outlined.FormatStrikethrough,
-            contentDescription = "Strikethrough",
-            selected = state.currentSpanStyle.textDecoration
-                ?.contains(TextDecoration.LineThrough) == true,
-            onClick = { state.toggleSpanStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) },
-        )
-
-        ToolbarDivider()
-
-        ToolbarIconButton(
-            icon = Icons.AutoMirrored.Outlined.FormatListBulleted,
-            contentDescription = "Bulleted list",
-            selected = state.isUnorderedList,
-            onClick = { state.toggleUnorderedList() },
-        )
-        ToolbarIconButton(
-            icon = Icons.Outlined.FormatListNumbered,
-            contentDescription = "Numbered list",
-            selected = state.isOrderedList,
-            onClick = { state.toggleOrderedList() },
-        )
+        TooltipBox(
+            positionProvider = TooltipDefaults.rememberTooltipPositionProvider(
+                TooltipAnchorPosition.Above
+            ),
+            tooltip = {
+                RichTooltip(
+                    title = {
+                        Text(
+                            text = "单击以${if (collectFile) "拒绝" else "允许"} EOA 上传应用运行数据。",
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                ) {
+                    Text(
+                        text = if (collectFile) {
+                            "您的运行数据会被加密上传以辅助我们定位问题。"
+                        } else {
+                            "由于您不允许上传EOA的运行数据，当您的描述过于简陋时，我们会无视您的反馈"
+                        }
+                    )
+                }
+            },
+            state = tooltipState,
+        ) {
+            ToolbarIconButton(
+                icon = Icons.Outlined.BugReport,
+                contentDescription = "收集应用运行情况",
+                selected = collectFile,
+                enabled = enabled,
+                onClick = {
+                    onToggleCollectFile()
+                    scope.launch { tooltipState.show() }
+                }
+            )
+        }
     }
 }
 

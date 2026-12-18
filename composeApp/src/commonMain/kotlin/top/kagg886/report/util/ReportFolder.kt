@@ -24,7 +24,7 @@ import top.kagg886.util.mkdirs
 import top.kagg886.util.write
 import kotlin.uuid.Uuid
 
-internal suspend fun withReportFolder(crash: String, upload: suspend (Path) -> Unit) = withContext(Dispatchers.IO) {
+internal suspend fun <T> withReportFolder(crash: String, upload: suspend (Path) -> T) = withContext(Dispatchers.IO) {
     val root = cachePath.resolve(Uuid.random().toHexString())
     root.mkdirs()
     try {
@@ -42,7 +42,7 @@ internal suspend fun withReportFolder(crash: String, upload: suspend (Path) -> U
                 }
             })
         }
-        upload(root)
+        return@withContext upload(root)
     } finally {
         root.delete()
     }
