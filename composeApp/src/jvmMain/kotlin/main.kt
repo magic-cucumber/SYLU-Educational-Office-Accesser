@@ -1,4 +1,5 @@
 import androidx.compose.runtime.*
+import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.configureSwingGlobalsForCompose
@@ -38,7 +39,7 @@ fun main() {
     initializeMMKV()
 
     FileKit.init(appId = "SYLU-EOA")
-
+    Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
     var lastException by mutableStateOf<Throwable?>(null)
 
     application(exitProcessOnExit = false) {

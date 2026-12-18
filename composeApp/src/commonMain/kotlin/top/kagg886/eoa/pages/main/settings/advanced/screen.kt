@@ -53,6 +53,15 @@ fun AdvancedSettingsScreen() = MainScreen {
     val animationSpeed by rootState.animationSpeed.collectAsState()
     val sensitive by rootState.sensitive.collectAsState()
 
+
+    var crash by remember {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(crash) {
+        if (crash) {
+            throw IllegalStateException("高级设置手动触发主线程异常")
+        }
+    }
     AdvancedSettingsScreenContent(
         sensitive = sensitive,
         enableCrashReport = enableCrashReport,
@@ -65,7 +74,7 @@ fun AdvancedSettingsScreen() = MainScreen {
             nav.navigate(LogcatRoute)
         },
         onMainThreadExceptionClicked = {
-            throw IllegalStateException("高级设置手动触发主线程异常")
+            crash = true
         },
         onCoroutineExceptionClicked = {
             scope.launch {

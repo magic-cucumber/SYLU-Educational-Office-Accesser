@@ -4,8 +4,10 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.compose.ui.InternalComposeUiApi
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.WindowRecomposerFactory
@@ -30,6 +32,7 @@ class AppActivity : ComponentActivity() {
         if (intent.dataString != null) {
             deepLinkFlow.tryEmit(intent.dataString.toString() to Clock.System.now())
         }
+        Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
         enableEdgeToEdge()
         FileKit.init(this)
 

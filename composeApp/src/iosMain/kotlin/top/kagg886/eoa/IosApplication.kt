@@ -2,12 +2,14 @@
 
 package top.kagg886.eoa
 
+import androidx.compose.runtime.Composer
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.tooling.ComposeStackTraceMode
 import androidx.compose.ui.window.ComposeUIViewController
 import coil3.ImageLoader
 import coil3.compose.setSingletonImageLoaderFactory
@@ -63,6 +65,7 @@ class IosApplication {
 
 @OptIn(ExperimentalNativeApi::class, ExperimentalForeignApi::class)
 private fun createController(db: AppDatabase, flow: MutableSharedFlow<String?>): UIViewController {
+    Composer.setDiagnosticStackTraceMode(ComposeStackTraceMode.Auto)
     setUnhandledExceptionHook {
         logger.a(it) { "App crashed" }
         CrashConfig.hasUnResolveCrash = true
