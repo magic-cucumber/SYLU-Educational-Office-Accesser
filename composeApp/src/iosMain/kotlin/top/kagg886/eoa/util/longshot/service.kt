@@ -28,7 +28,7 @@ internal class LongShotScreenshotDelegate(
     ) {
         val zero = CGRectMake(0.0, 0.0, 0.0, 0.0)
 
-        if (scope.isActive && !capturing && view.window != null) {
+        if (!scope.isActive || capturing || view.window == null) {
             generatePDFRepresentationWithCompletion(null, 0L, zero)
             return
         }

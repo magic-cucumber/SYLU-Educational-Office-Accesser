@@ -36,6 +36,7 @@ import kotlinx.serialization.json.Json
 import top.kagg886.sylu_eoa.api.graduate.util.ResponseBodyRewritePlugin
 import top.kagg886.sylu_eoa.api.graduate.util.kermit
 import top.kagg886.sylu_eoa.api.graduate.config.BuildConfig
+import top.kagg886.sylu_eoa.api.graduate.util.RequestMergePlugin
 import top.kagg886.sylu_eoa.api.html.util.RSA
 import top.kagg886.sylu_eoa.api.v2.BadCredentialsException
 import top.kagg886.sylu_eoa.api.v2.EOAClient
@@ -100,6 +101,8 @@ internal class EOAGraduateClient : EOAClient {
                 json(json)
                 serialization(ContentType.Text.Html, json)
             }
+
+            install(RequestMergePlugin)
 
             install(ResponseBodyRewritePlugin)
 
