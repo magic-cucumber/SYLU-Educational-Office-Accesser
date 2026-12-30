@@ -57,6 +57,7 @@ internal class TestEOAClient : EOAClient {
     )
 
     private data class CourseTemplate(
+        val id: String,
         val name: String,
         val teacher: String,
         val room: String,
@@ -67,9 +68,7 @@ internal class TestEOAClient : EOAClient {
         val dayOfWeek: Int,
         val weeks: IntRange,
         val schedule: Schedule,
-    ) {
-        val id: String get() = name
-    }
+    )
 
     private val courseTemplates: List<CourseTemplate> = buildCourseTemplates()
     private val defaultClassTables: List<ClassTable> = generateClassTables(defaultCalendar.start)
@@ -305,6 +304,7 @@ internal class TestEOAClient : EOAClient {
          */
 
         CourseTemplate(
+            id = "T0000001",
             name = "高等数学",
             teacher = "张教授",
             room = "教学楼A101",
@@ -317,6 +317,7 @@ internal class TestEOAClient : EOAClient {
             schedule = Schedule.Fixed(1..2),
         ),
         CourseTemplate(
+            id = "T0000001",
             name = "高等数学",
             teacher = "李教授",
             room = "教学楼A106",
@@ -329,6 +330,7 @@ internal class TestEOAClient : EOAClient {
             schedule = Schedule.Fixed(1..2),
         ),
         CourseTemplate(
+            id = "T0000002",
             name = "线性代数",
             teacher = "陈教授",
             room = "教学楼A103",
@@ -341,6 +343,7 @@ internal class TestEOAClient : EOAClient {
             schedule = Schedule.Fixed(3..4),
         ),
         CourseTemplate(
+            id = "T0000003",
             name = "数据结构",
             teacher = "刘教授",
             room = "计算机楼B202",
@@ -355,6 +358,7 @@ internal class TestEOAClient : EOAClient {
 
         // 隔周讲座，故意使用非标准节次。
         CourseTemplate(
+            id = "T0000004",
             name = "学术前沿讲座",
             teacher = "王教授",
             room = "报告厅",
@@ -383,6 +387,7 @@ internal class TestEOAClient : EOAClient {
          */
 
         CourseTemplate(
+            id = "T0000005",
             name = "程序设计",
             teacher = "王教授",
             room = "计算机楼B201",
@@ -397,6 +402,7 @@ internal class TestEOAClient : EOAClient {
 
         // 与程序设计末尾产生一点真实的调课冲突。
         CourseTemplate(
+            id = "T0000006",
             name = "软件工程讨论",
             teacher = "孙教授",
             room = "教学楼D102",
@@ -413,6 +419,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000007",
             name = "算法设计",
             teacher = "刘教授",
             room = "计算机楼B202",
@@ -425,6 +432,7 @@ internal class TestEOAClient : EOAClient {
             schedule = Schedule.Fixed(5..6),
         ),
         CourseTemplate(
+            id = "T0000008",
             name = "数据结构实验",
             teacher = "陈教授",
             room = "实验室B301",
@@ -452,6 +460,7 @@ internal class TestEOAClient : EOAClient {
          */
 
         CourseTemplate(
+            id = "T0000009",
             name = "大学英语",
             teacher = "周老师",
             room = "外语楼C301",
@@ -466,6 +475,7 @@ internal class TestEOAClient : EOAClient {
 
         // 从上午后段延续到下午第一节，制造更明显的时间错落。
         CourseTemplate(
+            id = "T0000010",
             name = "大学物理",
             teacher = "周教授",
             room = "理科楼C201",
@@ -479,6 +489,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000011",
             name = "创新创业",
             teacher = "杨老师",
             room = "教学楼C105",
@@ -495,6 +506,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000012",
             name = "ACM训练",
             teacher = "赵老师",
             room = "机房B401",
@@ -522,6 +534,7 @@ internal class TestEOAClient : EOAClient {
          */
 
         CourseTemplate(
+            id = "T0000013",
             name = "电子技术",
             teacher = "吴教授",
             room = "教学楼E201",
@@ -536,6 +549,7 @@ internal class TestEOAClient : EOAClient {
 
         // 体育课时间通常比普通理论课更自由。
         CourseTemplate(
+            id = "T0000014",
             name = "体育",
             teacher = "赵教练",
             room = "体育馆",
@@ -552,6 +566,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000015",
             name = "工程训练",
             teacher = "郑老师",
             room = "工程中心",
@@ -565,6 +580,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000016",
             name = "就业指导",
             teacher = "钱老师",
             room = "教学楼E102",
@@ -593,6 +609,7 @@ internal class TestEOAClient : EOAClient {
          */
 
         CourseTemplate(
+            id = "T0000017",
             name = "操作系统",
             teacher = "徐教授",
             room = "计算机楼F201",
@@ -607,6 +624,7 @@ internal class TestEOAClient : EOAClient {
 
         // 午前到午后的错落。
         CourseTemplate(
+            id = "T0000018",
             name = "数据库原理",
             teacher = "高教授",
             room = "计算机楼F203",
@@ -620,6 +638,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000019",
             name = "计算机网络",
             teacher = "胡教授",
             room = "计算机楼F202",
@@ -633,6 +652,7 @@ internal class TestEOAClient : EOAClient {
         ),
 
         CourseTemplate(
+            id = "T0000020",
             name = "人工智能导论",
             teacher = "林教授",
             room = "计算机楼F301",

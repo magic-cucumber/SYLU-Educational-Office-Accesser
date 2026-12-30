@@ -31,7 +31,9 @@ data class CourseRecordEntity(
     val courseId: Long? = null, // Foreign key to CourseEntity
     val startTime: LocalDateTime, // record start time
     val endTime: LocalDateTime, // record end time
-    val isUserAdded: Boolean = false
+    val isUserAdded: Boolean = false,
+    val teacherName: String? = null,
+    val classroomName: String? = null,
 )
 
 data class CourseAndRecord(
@@ -39,7 +41,22 @@ data class CourseAndRecord(
 
     @Embedded(prefix = "record_")
     val record: CourseRecordEntity
-)
+) {
+    val courseId: Long? get() = course.id
+    val name: String get() = course.name
+    val credits: Float get() = course.credits
+    val isDegreeRequired: Boolean get() = course.isDegreeRequired
+    val isExaminable: Boolean get() = course.isExaminable
+    val isUserAdded: Boolean get() = course.isUserAdded
+
+    val recordId: Long? get() = record.id
+    val startTime: LocalDateTime get() = record.startTime
+    val endTime: LocalDateTime get() = record.endTime
+    val isRecordUserAdded: Boolean get() = record.isUserAdded
+
+    val teacherName: String get() = record.teacherName ?: course.teacherName
+    val classroomName: String get() = record.classroomName ?: course.classroomName
+}
 
 @Dao
 @ColumnTypeConverters(TimeConverter::class)
@@ -50,11 +67,11 @@ interface CourseRecordDao {
     @Query("SELECT * FROM course_records")
     suspend fun all(): List<CourseRecordEntity>
 
-    @Query("SELECT * FROM course_records WHERE courseId = :courseId")
+    @Query("SELECT * FROM course_records WHERE courseId = :courseId ORDER BY startTime")
     suspend fun getByCourseId(courseId: Long): List<CourseRecordEntity>
 
 
-    @Query("SELECT * FROM course_records WHERE courseId = :courseId")
+    @Query("SELECT * FROM course_records WHERE courseId = :courseId ORDER BY startTime")
     fun getByCourseIdFlow(courseId: Long): Flow<List<CourseRecordEntity>>
 
     @Query("SELECT * FROM course_records WHERE id = :recordId")
@@ -76,6 +93,8 @@ interface CourseRecordDao {
         cr.courseId AS record_courseId,
         cr.startTime AS record_startTime,
         cr.endTime AS record_endTime,
+        cr.teacherName AS record_teacherName,
+        cr.classroomName AS record_classroomName,
         cr.isUserAdded AS record_isUserAdded
         
         FROM courses c
@@ -105,6 +124,8 @@ interface CourseRecordDao {
         cr.courseId AS record_courseId,
         cr.startTime AS record_startTime,
         cr.endTime AS record_endTime,
+        cr.teacherName AS record_teacherName,
+        cr.classroomName AS record_classroomName,
         cr.isUserAdded AS record_isUserAdded
         
         FROM courses c

@@ -158,7 +158,12 @@ internal suspend fun exportDatabase(
                         teacherName = transfer(course.teacherName),
                     )
                 })
-                dstDB.courseRecordDao().insertAll(snapshot.courseRecords)
+                dstDB.courseRecordDao().insertAll(snapshot.courseRecords.map { record ->
+                    record.copy(
+                        teacherName = record.teacherName?.let { transfer(it) },
+                        classroomName = record.classroomName?.let { transfer(it) },
+                    )
+                })
 
                 snapshot.exams.forEach { exam ->
                     dstDB.examDao().insert(

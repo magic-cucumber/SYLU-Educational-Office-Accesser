@@ -384,6 +384,8 @@ class MainRouteViewModel(val database: AppDatabase) :
                 )
                 extendDao.clearAll()
                 examNotificationDao.clear()
+
+                // 额外课程入库
                 extendDao.insertAll(science.flatMap { item ->
                     item.ranges.map { week ->
                         CourseExtendEntity(
@@ -396,34 +398,35 @@ class MainRouteViewModel(val database: AppDatabase) :
                     }
                 })
 
-                val courseIdByName = mutableMapOf<String, Long>()
-                for (records in tables.groupBy { it.id }.values) {
-                    val item = records.first()
-                    val courseId = courseDao.insert(
-                        CourseEntity(
-                            name = item.name,
-                            teacherName = item.teacher,
-                            classroomName = item.room,
-                            credits = item.score.toFloat(),
-                            isDegreeRequired = item.isDegreeProgram,
-                            isExaminable = item.classType == "考试"
-                        )
+                // 按course.id分组入库
+                val courseIdByCode = tables.groupBy { it.id }.mapValues { [_, records] ->
+                    val first = records.first()
+                    val course = CourseEntity(
+                        name = first.name,
+                        teacherName = first.teacher,
+                        classroomName = first.room,
+                        credits = first.score.toFloat(),
+                        isDegreeRequired = first.isDegreeProgram,
+                        isExaminable = first.classType == "考试"
                     )
-                    if (item.name !in courseIdByName) courseIdByName[item.name] = courseId
-                    recordDao.insertAll(records.map { (val startTime, val endTime) ->
+                    val courseId = courseDao.insert(course)
+
+                    recordDao.insertAll(records.map { record ->
                         CourseRecordEntity(
                             courseId = courseId,
-                            startTime = startTime,
-                            endTime = endTime
+                            startTime = record.startTime,
+                            endTime = record.endTime,
+                            teacherName = record.teacher,
+                            classroomName = record.room,
                         )
                     })
+                    courseId
                 }
-                examNotificationDao.insertAll(
-                    items = examNotifications.mapNotNull { notification ->
-                        val courseId = courseIdByName[notification.name] ?: return@mapNotNull null
-                        notification.toEntity(courseId)
-                    }
-                )
+
+                val notificationEntities = examNotifications.mapNotNull { notification ->
+                    courseIdByCode[notification.courseId]?.let { notification.toEntity(it) }
+                }
+                examNotificationDao.insertAll(notificationEntities)
 
                 LightSyncTask.store.updateData { it.copy(appSyncSuccessTime = Clock.System.now()) }
             }
