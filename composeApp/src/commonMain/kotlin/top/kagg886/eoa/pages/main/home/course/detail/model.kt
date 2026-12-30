@@ -14,8 +14,6 @@ import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseEntity
 import top.kagg886.eoa.pages.main.MainRouteViewState
-import top.kagg886.eoa.pages.main.home.exam.list.content.ExamNotificationItemBean
-import top.kagg886.eoa.pages.main.home.exam.list.content.formatExamNotificationTime
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.seconds
