@@ -1,66 +1,32 @@
 package top.kagg886.sylu_eoa.api.graduate
 
 import com.fleeksoft.ksoup.Ksoup
-import io.ktor.client.call.body
-import io.ktor.client.plugins.HttpTimeout
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.cookies.AcceptAllCookiesStorage
-import io.ktor.client.plugins.cookies.CookiesStorage
-import io.ktor.client.plugins.cookies.HttpCookies
-import io.ktor.client.plugins.defaultRequest
-import io.ktor.client.plugins.logging.LogLevel
-import io.ktor.client.plugins.logging.Logging
-import io.ktor.client.request.forms.submitForm
-import io.ktor.client.request.get
-import io.ktor.client.request.post
-import io.ktor.http.ContentType
-import io.ktor.http.Cookie
-import io.ktor.http.HttpHeaders
-import io.ktor.http.Parameters
-import io.ktor.http.Url
-import io.ktor.serialization.kotlinx.json.json
-import io.ktor.serialization.kotlinx.serialization
+import io.ktor.client.call.*
+import io.ktor.client.plugins.*
+import io.ktor.client.plugins.contentnegotiation.*
+import io.ktor.client.plugins.cookies.*
+import io.ktor.client.plugins.logging.*
+import io.ktor.client.request.*
+import io.ktor.client.request.forms.*
+import io.ktor.http.*
+import io.ktor.serialization.kotlinx.*
+import io.ktor.serialization.kotlinx.json.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.datetime.DateTimeUnit
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.atTime
-import kotlinx.datetime.plus
-import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.*
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import top.kagg886.sylu_eoa.api.graduate.util.ResponseBodyRewritePlugin
-import top.kagg886.sylu_eoa.api.graduate.util.kermit
+import okio.ByteString.Companion.toByteString
 import top.kagg886.sylu_eoa.api.graduate.config.BuildConfig
 import top.kagg886.sylu_eoa.api.graduate.util.RequestMergePlugin
+import top.kagg886.sylu_eoa.api.graduate.util.ResponseBodyRewritePlugin
+import top.kagg886.sylu_eoa.api.graduate.util.kermit
 import top.kagg886.sylu_eoa.api.html.util.RSA
-import top.kagg886.sylu_eoa.api.v2.BadCredentialsException
-import top.kagg886.sylu_eoa.api.v2.EOAClient
-import top.kagg886.sylu_eoa.api.v2.EOAClientUrlConfig
-import top.kagg886.sylu_eoa.api.v2.NeedCaptchaException
-import top.kagg886.sylu_eoa.api.v2.RetryLimitException
-import top.kagg886.sylu_eoa.api.v2.Storage
-import top.kagg886.sylu_eoa.api.v2.UnknownException
-import top.kagg886.sylu_eoa.api.v2.bean.ClassReturn
-import top.kagg886.sylu_eoa.api.v2.bean.ClassTable
-import top.kagg886.sylu_eoa.api.v2.bean.ExamExportOptions
-import top.kagg886.sylu_eoa.api.v2.bean.ExamItem
-import top.kagg886.sylu_eoa.api.v2.bean.ExamNotification
-import top.kagg886.sylu_eoa.api.v2.bean.GPAScore
-import top.kagg886.sylu_eoa.api.v2.bean.GPAScoreSummary
-import top.kagg886.sylu_eoa.api.v2.bean.SchoolCalender
-import top.kagg886.sylu_eoa.api.v2.bean.SystemNotice
-import top.kagg886.sylu_eoa.api.v2.bean.Term
-import top.kagg886.sylu_eoa.api.v2.bean.TermPicker
-import top.kagg886.sylu_eoa.api.v2.bean.TermResult
-import top.kagg886.sylu_eoa.api.v2.bean.UserProfile
+import top.kagg886.sylu_eoa.api.v2.*
+import top.kagg886.sylu_eoa.api.v2.bean.*
 import top.kagg886.util.asKtorLogger
 import top.kagg886.util.http.HttpClient
-import kotlin.math.abs
 import kotlin.properties.Delegates
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -470,11 +436,10 @@ internal class EOAGraduateClient : EOAClient {
                 append("termcode", "${term.xnm}-${term.xqm}")
             }).body<InternalClassReturn>()
 
-        data class LessonSlot(val number: Int, val table: ClassTable, val courseId: String = table.id)
+        data class LessonSlot(val number: Int, val table: ClassTable)
 
         data class CourseKey(
             val date: LocalDate,
-            val courseId: String,
             val name: String,
             val teacher: String,
             val room: String,
@@ -494,7 +459,7 @@ internal class EOAGraduateClient : EOAClient {
                                 .plus(dayIndex, DateTimeUnit.DAY)
 
                             val table = ClassTable(
-                                id = "${course.name}|${course.teacher}|${course.room}",
+                                id = course.name.encodeToByteArray().toByteString().md5().hex(),
                                 name = course.name,
                                 teacher = course.teacher,
                                 room = course.room,
@@ -513,9 +478,9 @@ internal class EOAGraduateClient : EOAClient {
                 }
             }
 
-        val groups = lessonSlots.groupBy { (val table, val courseId) ->
+        val groups = lessonSlots.groupBy { (val table) ->
             (val name, val teacher, val room, val startTime) = table
-            CourseKey(startTime.date, courseId, name, teacher, room)
+            CourseKey(startTime.date, name, teacher, room)
         }
         val tables = buildList {
             for (group in groups.values) {

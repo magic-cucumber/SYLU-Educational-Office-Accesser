@@ -15,7 +15,6 @@ import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
-import kotlin.uuid.Uuid
 
 internal class TestEOAClient : EOAClient {
     override val urlConfig: EOAClientUrlConfig = EOAClientUrlConfig.Default
@@ -58,7 +57,6 @@ internal class TestEOAClient : EOAClient {
     )
 
     private data class CourseTemplate(
-        val id: String = Uuid.random().toString(),
         val name: String,
         val teacher: String,
         val room: String,
@@ -69,7 +67,9 @@ internal class TestEOAClient : EOAClient {
         val dayOfWeek: Int,
         val weeks: IntRange,
         val schedule: Schedule,
-    )
+    ) {
+        val id: String get() = name
+    }
 
     private val courseTemplates: List<CourseTemplate> = buildCourseTemplates()
     private val defaultClassTables: List<ClassTable> = generateClassTables(defaultCalendar.start)
@@ -313,7 +313,19 @@ internal class TestEOAClient : EOAClient {
             classType = "考试",
             isDegreeProgram = true,
             dayOfWeek = 1,
-            weeks = 1..16,
+            weeks = 1..8,
+            schedule = Schedule.Fixed(1..2),
+        ),
+        CourseTemplate(
+            name = "高等数学",
+            teacher = "李教授",
+            room = "教学楼A106",
+            college = "理学院",
+            score = "4.0",
+            classType = "考试",
+            isDegreeProgram = true,
+            dayOfWeek = 1,
+            weeks = 9..16,
             schedule = Schedule.Fixed(1..2),
         ),
         CourseTemplate(
@@ -681,6 +693,7 @@ internal class TestEOAClient : EOAClient {
 
         return courseTemplates
             .filter { it.classType == "考试" }
+            .distinctBy { it.id }
             .mapIndexed { index, course ->
                 val examDate = today.plus(DatePeriod(days = index + 1))
                 val (slotStart, slotEnd) = examTimeSlots[index % examTimeSlots.size]

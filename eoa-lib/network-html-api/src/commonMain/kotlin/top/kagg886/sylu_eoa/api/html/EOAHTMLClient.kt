@@ -526,7 +526,7 @@ internal class EOAHTMLClient : EOAClient {
             }
         ).body<InternalClassReturn>()
 
-        data class LessonSlot(val number: Int, val table: ClassTable, val courseId: String)
+        data class LessonSlot(val number: Int, val table: ClassTable)
 
         data class CourseKey(
             val date: LocalDate,
@@ -537,7 +537,6 @@ internal class EOAHTMLClient : EOAClient {
         )
 
         val lessonSlots = doc.kbList.flatMap { i ->
-            val tableId = i.toString().encodeToByteArray().toByteString().md5().hex()
             i.rangeAllTerm.flatMap { weekNumber ->
                 val date = firstDay.plus(weekNumber - 1, DateTimeUnit.WEEK)
                     .plus(i.dayInWeek.toInt() - 1, DateTimeUnit.DAY)
@@ -545,7 +544,7 @@ internal class EOAHTMLClient : EOAClient {
                 i.rangeEveryDay.map { lessonNumber ->
                     val [startTime, endTime] = getTimeByLessonNumber(lessonNumber)
                     val table = ClassTable(
-                        id = tableId,
+                        id = i.id,
                         name = i.name,
                         teacher = i.teacher,
                         room = i.room,
@@ -555,14 +554,14 @@ internal class EOAHTMLClient : EOAClient {
                         startTime = date.atTime(startTime),
                         endTime = date.atTime(endTime),
                     )
-                    LessonSlot(lessonNumber, table, courseId = i.id)
+                    LessonSlot(lessonNumber, table)
                 }
             }
         }
 
         val groups = lessonSlots.groupBy { slot ->
             val table = slot.table
-            CourseKey(table.startTime.date, slot.courseId, table.name, table.teacher, table.room)
+            CourseKey(table.startTime.date, table.id, table.name, table.teacher, table.room)
         }
         val tables = buildList {
             for (group in groups.values) {
