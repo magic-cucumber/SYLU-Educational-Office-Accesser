@@ -95,6 +95,7 @@ private data class ReportDatabaseSnapshot(
     val courseRecords: List<CourseRecordEntity>,
     val courseExtends: List<CourseExtendEntity>,
     val exams: List<ExamEntity>,
+    val examNotifications: List<ExamNotificationEntity>,
     val gpaSummaries: List<GPASummaryEntity>,
     val gpaScores: List<GPAEntity>,
     val secondClassSummaries: List<SecondClassSummaryEntity>,
@@ -122,6 +123,7 @@ internal suspend fun exportDatabase(
                 courseRecords = srcDB.courseRecordDao().all(),
                 courseExtends = srcDB.courseExtendDao().all(),
                 exams = srcDB.examDao().all(),
+                examNotifications = srcDB.examNotificationDao().all(),
                 gpaSummaries = srcDB.gpaSummaryDao().all(),
                 gpaScores = srcDB.gpaDao().all(),
                 secondClassSummaries = secondClassSummaries,
@@ -170,6 +172,13 @@ internal suspend fun exportDatabase(
                         )
                     )
                 }
+
+                dstDB.examNotificationDao().insertAll(snapshot.examNotifications.map { notification ->
+                    notification.copy(
+                        examName = transfer(notification.examName),
+                        room = transfer(notification.room),
+                    )
+                })
 
                 snapshot.gpaSummaries.forEach { summary ->
                     dstDB.gpaSummaryDao().insert(summary.copy(name = transfer(summary.name)))
