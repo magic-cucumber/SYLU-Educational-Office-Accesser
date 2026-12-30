@@ -358,12 +358,6 @@ class MainRouteViewModel(val database: AppDatabase) :
             if (session.checkpoint.courseSuccess) return@runOn
             reduce { state.copy(progress = MainRouteViewState.SyncProcessProgress.ProcessingCourseData) }
 
-            val light = LightSyncTask.store.data.first()
-            if (Clock.System.now() - light.bgSyncSuccessTime < 4.hours) { //如果后台写库时间<4h则跳过课程同步
-                session.commit({ it.copy(courseSuccess = true) })
-                return@runOn
-            }
-
             val picker = checkNotNull(AppSyncMMKV.picker) { "缺少学期信息" }
             val calendar = checkNotNull(AppSyncMMKV.calender) { "缺少校历信息" }
             val term = picker.default.asTerm()
