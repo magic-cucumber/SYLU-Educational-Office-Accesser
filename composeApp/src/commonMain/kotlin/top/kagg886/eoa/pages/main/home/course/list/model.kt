@@ -99,8 +99,8 @@ class CourseListViewModel(
         val courses = database.courseRecordDao()
             .getCoursesWithRecordInfoFlow(weekStart, weekEnd)
             .first()
-            .filter { it.record.startTime.date !in calendar.holidays || showHolidayCourseFlow.value }
-        val range = timelineRangeOf(courses.map { it.record.startTime.time to it.record.endTime.time })
+            .filter { it.startTime.date !in calendar.holidays || showHolidayCourseFlow.value }
+        val range = timelineRangeOf(courses.map { it.startTime.time to it.endTime.time })
         val currentTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).time
         val elapsedMinutes = (
             (currentTime.toSecondOfDay() - 20.minutes.inWholeSeconds - range.start.toSecondOfDay()) / 60f

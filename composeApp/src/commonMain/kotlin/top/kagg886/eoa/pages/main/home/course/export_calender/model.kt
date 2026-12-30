@@ -76,21 +76,21 @@ class CourseExportCalenderModel(
 
         val events = withContext(Dispatchers.Default) {
             courses.map { course ->
-                val startTime = course.record.startTime
-                val endTime = course.record.endTime
+                val startTime = course.startTime
+                val endTime = course.endTime
 
                 Event(
                     id = Uuid.random().toHexString(),
-                    title = course.course.name,
+                    title = course.name,
                     startTime = startTime,
                     endTime = endTime,
                     description = """
-                            1. 任课教师: ${course.course.teacherName}
-                            2. 课程属性: ${if (course.course.isDegreeRequired) "必修" else "选修"}
-                            3. 学分: ${course.course.credits}
-                            4. 属于系统课程: ${if (course.course.isUserAdded) "是" else "否"}
+                            1. 任课教师: ${course.teacherName}
+                            2. 课程属性: ${if (course.isDegreeRequired) "必修" else "选修"}
+                            3. 学分: ${course.credits}
+                            4. 属于系统课程: ${if (course.isUserAdded) "是" else "否"}
                         """.trimIndent(),
-                    location = course.course.classroomName,
+                    location = course.classroomName,
                 )
             }
         }

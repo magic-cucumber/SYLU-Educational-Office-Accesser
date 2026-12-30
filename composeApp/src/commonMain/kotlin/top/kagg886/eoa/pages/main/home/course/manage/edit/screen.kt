@@ -55,7 +55,6 @@ import com.dokar.sonner.rememberToasterState
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
 import kotlinx.datetime.number
@@ -111,9 +110,7 @@ fun CourseEditScreen(route: CourseEditRoute) {
         onCourseModified = { model.modifyCourse(it) },
         onCourseInfoConfirmed = { model.confirmModifyCourse() },
         onAddRecord = { model.addRecord(it) },
-        onUpdateRecord = { record, startTime, endTime ->
-            model.updateRecord(record, startTime, endTime)
-        },
+        onUpdateRecord = { model.updateRecord(it) },
         onDeleteRecord = { model.deleteRecord(it) },
         onLLMKeySelected = { model.selectLLMKey(it) },
         onGenerateButtonClicked = { input -> model.generateCourseByAI(input) },
@@ -133,7 +130,7 @@ private fun CourseEditScreenContent(
     onCourseModified: (CourseEntity) -> Unit,
     onCourseInfoConfirmed: () -> Unit,
     onAddRecord: (LocalDate) -> Unit,
-    onUpdateRecord: (CourseRecordEntity, LocalDateTime, LocalDateTime) -> Unit,
+    onUpdateRecord: (CourseRecordEntity) -> Unit,
     onDeleteRecord: (CourseRecordEntity) -> Unit,
     onHelpClicked: () -> Unit,
     onLLMKeySelected: (LLMProviderEntity) -> Unit,
@@ -247,6 +244,7 @@ private fun CourseEditScreenContent(
                                 )
 
                                 1 -> CourseEditTime(
+                                    course = state.courseInfo,
                                     startDate = state.startDate,
                                     allWeekNumber = state.allWeekNumber,
                                     records = state.recordInfo,
@@ -367,12 +365,13 @@ private fun CourseEditBasic(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CourseEditTime(
+    course: CourseEntity,
     startDate: LocalDate,
     allWeekNumber: Int,
     records: List<CourseRecordEntity>,
     invalidRecordIds: Set<Long>,
     onAddRecord: (LocalDate) -> Unit,
-    onUpdateRecord: (CourseRecordEntity, LocalDateTime, LocalDateTime) -> Unit,
+    onUpdateRecord: (CourseRecordEntity) -> Unit,
     onDeleteRecord: (CourseRecordEntity) -> Unit,
 ) {
     val pageState = rememberPagerState(0) { allWeekNumber }
@@ -448,6 +447,8 @@ private fun CourseEditTime(
                         .sortedBy { it.startTime }
 
                     CourseDayGroup(
+                        course = course,
+                        onUpdateRecord = onUpdateRecord,
                         dayOfWeek = dayOfWeek,
                         date = date,
                         records = dayRecords,
@@ -487,20 +488,13 @@ private fun CourseEditTime(
             initialTime = initialTime,
             onDismissRequest = { pickerRequest = null },
             onConfirm = { time ->
-                val date = request.record.startTime.date
-                when (request.field) {
-                    TimeField.Start -> onUpdateRecord(
-                        request.record,
-                        date.atTime(time),
-                        request.record.endTime,
-                    )
-
-                    TimeField.End -> onUpdateRecord(
-                        request.record,
-                        request.record.startTime,
-                        date.atTime(time),
-                    )
+                val record = request.record
+                val dateTime = record.startTime.date.atTime(time)
+                val updated = when (request.field) {
+                    TimeField.Start -> record.copy(startTime = dateTime)
+                    TimeField.End -> record.copy(endTime = dateTime)
                 }
+                onUpdateRecord(updated)
                 pickerRequest = null
             }
         )
@@ -509,6 +503,8 @@ private fun CourseEditTime(
 
 @Composable
 private fun CourseDayGroup(
+    course: CourseEntity,
+    onUpdateRecord: (CourseRecordEntity) -> Unit,
     dayOfWeek: Int,
     date: LocalDate,
     records: List<CourseRecordEntity>,
@@ -600,6 +596,8 @@ private fun CourseDayGroup(
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
                                 CourseTimeRecordItem(
+                                    course = course,
+                                    onUpdateRecord = onUpdateRecord,
                                     record = record,
                                     isError = record.id?.let { it in invalidRecordIds } == true,
                                     onStartTimeClicked = { onStartTimeClicked(record) },
@@ -620,6 +618,8 @@ private fun CourseDayGroup(
 
 @Composable
 private fun CourseTimeRecordItem(
+    course: CourseEntity,
+    onUpdateRecord: (CourseRecordEntity) -> Unit,
     modifier: Modifier = Modifier,
     record: CourseRecordEntity,
     isError: Boolean,
@@ -658,6 +658,28 @@ private fun CourseTimeRecordItem(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.error,
                 modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            OutlinedTextField(
+                value = record.teacherName.orEmpty(),
+                onValueChange = { onUpdateRecord(record.copy(teacherName = it.ifBlank { null })) },
+                label = { Text("教师（选填）") },
+                placeholder = { Text(course.teacherName) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
+            )
+            OutlinedTextField(
+                value = record.classroomName.orEmpty(),
+                onValueChange = { onUpdateRecord(record.copy(classroomName = it.ifBlank { null })) },
+                label = { Text("教室（选填）") },
+                placeholder = { Text(course.classroomName) },
+                singleLine = true,
+                modifier = Modifier.weight(1f),
             )
         }
     }

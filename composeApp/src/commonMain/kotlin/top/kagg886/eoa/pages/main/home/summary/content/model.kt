@@ -151,18 +151,18 @@ class SummaryModel(
 
                 val plans: List<TodayClass> = plan
                     //过滤法定节假日当天的所有课程
-                    .filter { (it.record.startTime.date !in calendar.holidays) || showHolidayCourse }
-                    .map { (course, record) ->
+                    .filter { (it.startTime.date !in calendar.holidays) || showHolidayCourse }
+                    .map { course ->
                         TodayClass.Single(
                             name = course.name,
                             teacher = course.teacherName,
                             location = course.classroomName,
-                            date = record.startTime to record.endTime,
-                            recordId = record.id!!,
-                            courseId = course.id!!,
+                            date = course.startTime to course.endTime,
+                            recordId = course.recordId!!,
+                            courseId = course.courseId!!,
                             isDegreeProgram = course.isDegreeRequired,
                             isExamine = course.isExaminable,
-                            fullDate = record.startTime to record.endTime,
+                            fullDate = course.startTime to course.endTime,
                         )
                     }
                     .flatMap { course ->

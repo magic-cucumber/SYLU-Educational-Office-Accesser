@@ -16,7 +16,11 @@ data class CourseRecordAndProgress(
 
     val progressStatus: ProgressStatus,
     val start: LocalDateTime,
-    val end:LocalDateTime
+    val end: LocalDateTime,
+    val classroomName: String,
+    val teacherName: String,
+    val hasClassroomChanges: Boolean,
+    val hasTeacherChanges: Boolean,
 ) {
     enum class ProgressStatus {
         NotStarted,

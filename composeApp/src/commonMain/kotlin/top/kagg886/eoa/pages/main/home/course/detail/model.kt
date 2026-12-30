@@ -9,10 +9,9 @@ import kotlinx.coroutines.flow.flowOn
 import top.kagg886.eoa.util.BaseViewModel
 import kotlinx.datetime.*
 import org.orbitmvi.orbit.syntax.Syntax
-import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
-import top.kagg886.backend.database.dao.CourseEntity
+import top.kagg886.backend.database.dao.CourseAndRecord
 import top.kagg886.eoa.pages.main.MainRouteViewState
 import kotlin.time.Clock
 import kotlin.time.Duration.Companion.days
@@ -124,23 +123,29 @@ class CourseDetailViewModel(
                     )
                 }
             reduce {
+                val base = CourseAndRecord(course, record)
                 CourseDetailState.Success(
-                    entity = course,
+                    entity = base,
                     records = plans
                         //过滤法定节假日当天的所有课程
                         .filter { (it.startTime.date !in calendar.holidays) || showHolidayCourse }
                         .map {
+                            val now = CourseAndRecord(course, it)
                             CourseRecordAndProgress(
-                                id = it.id!!,
-                                courseId = it.courseId!!,
-                                isUserAdded = it.isUserAdded,
+                                id = now.recordId!!,
+                                courseId = now.courseId!!,
+                                isUserAdded = now.isRecordUserAdded,
                                 progressStatus = when {
-                                    current < it.startTime -> CourseRecordAndProgress.ProgressStatus.NotStarted
-                                    current > it.endTime -> CourseRecordAndProgress.ProgressStatus.Completed
+                                    current < now.startTime -> CourseRecordAndProgress.ProgressStatus.NotStarted
+                                    current > now.endTime -> CourseRecordAndProgress.ProgressStatus.Completed
                                     else -> CourseRecordAndProgress.ProgressStatus.InProgress
                                 },
-                                start = it.startTime,
-                                end = it.endTime,
+                                start = now.startTime,
+                                end = now.endTime,
+                                classroomName = now.classroomName,
+                                teacherName = now.teacherName,
+                                hasClassroomChanges = now.classroomName != base.classroomName,
+                                hasTeacherChanges = now.teacherName != base.teacherName,
                             )
                         },
                     notifications = upcomingNotifications,
@@ -153,7 +158,7 @@ class CourseDetailViewModel(
 
 sealed interface CourseDetailState {
     data class Success(
-        val entity: CourseEntity,
+        val entity: CourseAndRecord,
         val records: List<CourseRecordAndProgress>,
         val notifications: List<ExamNotificationItemBean>,
         val progress: Float?,

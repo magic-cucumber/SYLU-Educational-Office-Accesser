@@ -14,8 +14,6 @@ import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,15 +25,14 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material3.placeholder
 import com.eygraber.compose.placeholder.material3.shimmer
-import kotlinx.coroutines.flow.drop
 import kotlinx.datetime.LocalDateTime
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
-import top.kagg886.eoa.component.BackIconButton
-import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.LocalNavigationSuiteType
+import top.kagg886.eoa.component.BackIconButton
+import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
 import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
@@ -43,11 +40,7 @@ import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.rootViewModel
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.isNavigationBar
-import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
-import top.kagg886.eoa.util.shared.OverlayClip
-import top.kagg886.eoa.util.shared.applyIf
-import top.kagg886.eoa.util.shared.rememberSharedContentState
-import top.kagg886.eoa.util.shared.shareBoundsComposed
+import top.kagg886.eoa.util.shared.*
 import top.kagg886.util.toFixed
 
 @Serializable
@@ -372,6 +365,7 @@ private fun CourseDetails(
             )
 
             DetailItem("教师", state?.entity?.teacherName ?: "", visible)
+            DetailItem("教室", state?.entity?.classroomName ?: "", visible)
             DetailItem("学分", state?.entity?.credits?.toString() ?: "", visible)
             DetailItem(
                 "自定义课程",
@@ -582,8 +576,13 @@ private fun ClassUnitData(
             }
         },
         content = {
+            val text = buildString {
+                append(record?.start?.date.toString())
+                if (record?.hasClassroomChanges == true) append("（${record.classroomName}）")
+                if (record?.hasTeacherChanges == true) append("（${record.teacherName}）")
+            }
             Text(
-                record?.start?.date.toString(),
+                text = text,
                 modifier = Modifier.placeholder(
                     visible = visible,
                     highlight = PlaceholderHighlight.shimmer()

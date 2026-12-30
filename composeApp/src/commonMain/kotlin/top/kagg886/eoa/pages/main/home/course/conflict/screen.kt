@@ -108,7 +108,7 @@ fun CourseConflictScreen(route: CourseConflictRoute) {
         CourseConflictScreenContent(
             state = state,
             onCourseItemClicked = {
-                model.navigateTo(it.record)
+                model.navigateTo(it.recordId!!)
             },
             modifier = Modifier.fillMaxHeight(0.8f)
         )
@@ -132,13 +132,13 @@ private fun CourseConflictScreenContent(
                             containerColor = AlertDialogDefaults.containerColor
                         ),
                         content = {
-                            Text(text = it.course.name)
+                            Text(text = it.name)
                         },
                         supportingContent = {
-                            Text(text = it.course.classroomName)
+                            Text(text = it.classroomName)
                         },
                         overlineContent = {
-                            Text(text = it.course.teacherName)
+                            Text(text = it.teacherName)
                         },
                     )
                 }

@@ -101,14 +101,14 @@ class WidgetRepository(private val database: AppDatabase) {
         val now = Clock.System.now().toEpochMilliseconds()
         return plan
             // 将课程计划转换为当天课程对象
-            .map { (course, record) ->
+            .map { course ->
                 TodayClass(
                     name = course.name,
                     teacher = course.teacherName,
                     location = course.classroomName,
-                    date = record.startTime to record.endTime,
-                    recordId = record.id!!,
-                    courseId = course.id!!,
+                    date = course.startTime to course.endTime,
+                    recordId = course.recordId!!,
+                    courseId = course.courseId!!,
                 )
             }
             // 将每门课程展开为开始、结束两个扫描事件

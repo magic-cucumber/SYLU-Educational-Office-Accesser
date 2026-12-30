@@ -167,20 +167,12 @@ class CourseEditModel(
     }
 
     @OptIn(OrbitExperimental::class)
-    fun updateRecord(
-        record: CourseRecordEntity,
-        startTime: LocalDateTime,
-        endTime: LocalDateTime,
-    ) = intent("course-record-update-${record.id}") {
+    fun updateRecord(record: CourseRecordEntity) = intent("course-record-update-${record.id}") {
         runOn<CourseEditState.Success> {
             reduce {
                 state.copy(
                     recordInfo = state.recordInfo.map {
-                        if (it.id == record.id) {
-                            it.copy(startTime = startTime, endTime = endTime)
-                        } else {
-                            it
-                        }
+                        if (it.id == record.id) record else it
                     }
                 )
             }

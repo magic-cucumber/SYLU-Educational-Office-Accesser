@@ -6,7 +6,6 @@ import top.kagg886.eoa.util.intent
 import org.orbitmvi.orbit.syntax.Syntax
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseAndRecord
-import top.kagg886.backend.database.dao.CourseRecordEntity
 
 class CourseConflictViewModel(
     database: AppDatabase,
@@ -21,8 +20,8 @@ class CourseConflictViewModel(
             }
     }
 
-    fun navigateTo(record:CourseRecordEntity) = intent("conflict-course-click-${record.id}") {
-        postSideEffect(CourseConflictSideEffect.NavigateToDetail(record.id!!))
+    fun navigateTo(recordId: Long) = intent("conflict-course-click-$recordId") {
+        postSideEffect(CourseConflictSideEffect.NavigateToDetail(recordId))
     }
 }
 
