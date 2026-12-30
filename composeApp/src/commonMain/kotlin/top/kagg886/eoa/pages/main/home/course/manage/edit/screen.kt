@@ -681,6 +681,7 @@ private fun CourseTimeRecordItem(
                 singleLine = true,
                 modifier = Modifier.weight(1f),
             )
+            Spacer(Modifier.width(48.dp)) // 与上方删除按钮等宽
         }
     }
 }
