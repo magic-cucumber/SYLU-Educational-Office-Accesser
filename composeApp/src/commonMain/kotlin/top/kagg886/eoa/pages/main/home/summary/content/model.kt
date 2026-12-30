@@ -1,23 +1,22 @@
-package top.kagg886.eoa.pages.main.home.summary
+package top.kagg886.eoa.pages.main.home.summary.content
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.intent
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.datetime.*
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.annotation.OrbitExperimental
-import top.kagg886.backend.config.AppSettingsMMKV
 import top.kagg886.backend.config.AppSyncMMKV
 import top.kagg886.backend.database.AppDatabase
 import top.kagg886.backend.database.dao.CourseExtendEntity
 import top.kagg886.eoa.pages.main.MainRouteViewState
 import top.kagg886.eoa.pages.main.home.course.detail.CourseDetailRoute
+import top.kagg886.eoa.pages.main.home.summary.TodayClass
 import top.kagg886.util.calculateWeekNumber
 import top.kagg886.util.getPeriodNumber
 import kotlin.time.Clock

@@ -1,4 +1,4 @@
-package top.kagg886.eoa.pages.main.home.summary
+package top.kagg886.eoa.pages.main.home.summary.content
 
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.RemeasureToBounds
@@ -16,7 +16,6 @@ import androidx.compose.material3.*
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -54,9 +53,10 @@ import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.home.course.conflict.CourseConflictRoute
 import top.kagg886.eoa.pages.main.home.course.detail.CourseDetailRoute
 import top.kagg886.eoa.pages.main.home.course.detail.sharedBoundsKey
-import top.kagg886.eoa.pages.main.home.notice.SystemNoticeModel
-import top.kagg886.eoa.pages.main.home.notice.SystemNoticeRoute
-import top.kagg886.eoa.pages.main.home.notice.SystemNoticeState
+import top.kagg886.eoa.pages.main.home.summary.TodayClass
+import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeModel
+import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeRoute
+import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeState
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
 import top.kagg886.eoa.pages.rootViewModel
@@ -71,10 +71,10 @@ import top.kagg886.eoa.util.shared.shareElementComposed
 import top.kagg886.util.toFixed
 
 @Serializable
-data object SummaryRoute
+data object SummaryContentRoute
 
 @Composable
-fun SummaryScreen() {
+fun SummaryContentScreen() {
     val currentClient by AppLoginPropertiesMMKV.clientIdFlow.collectAsState()
     RevealContainer(
         steps = if (currentClient == "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") 2 else 3,

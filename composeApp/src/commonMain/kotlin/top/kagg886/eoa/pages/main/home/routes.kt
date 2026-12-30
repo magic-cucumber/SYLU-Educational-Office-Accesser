@@ -1,10 +1,7 @@
 package top.kagg886.eoa.pages.main.home
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.compose.composable
 import androidx.navigation.compose.dialog
 import androidx.navigation.navigation
 import androidx.navigation.navDeepLink
@@ -21,24 +18,22 @@ import top.kagg886.eoa.pages.main.home.gpa.GPAScreen
 import top.kagg886.eoa.pages.main.home.link.LinkRoute
 import top.kagg886.eoa.pages.main.home.link.installLinkGraph
 import top.kagg886.eoa.pages.main.home.link.list.LinkListRoute
-import top.kagg886.eoa.pages.main.home.notice.SystemNoticeRoute
-import top.kagg886.eoa.pages.main.home.notice.SystemNoticeScreen
+import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeRoute
+import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeScreen
 import top.kagg886.eoa.pages.main.home.gym.GymRoute
 import top.kagg886.eoa.pages.main.home.gym.installGymGraph
 import top.kagg886.eoa.pages.main.home.gym.list.GymListRoute
 import top.kagg886.eoa.pages.main.home.second.SecondClassRoute
 import top.kagg886.eoa.pages.main.home.second.SecondClassScreen
 import top.kagg886.eoa.pages.main.home.summary.SummaryRoute
-import top.kagg886.eoa.pages.main.home.summary.SummaryScreen
+import top.kagg886.eoa.pages.main.home.summary.content.SummaryContentRoute
+import top.kagg886.eoa.pages.main.home.summary.installSummaryRoute
 
 @Serializable
 data object HomeRoute
 
 val installHomeGraph: NavGraphBuilder.() -> Unit = {
-    transition<SummaryRoute>(
-        deepLinks = listOf(navDeepLink<SummaryRoute>(basePath = "eoa://home/summary"))
-    ) { SummaryScreen() }
-    dialog<SystemNoticeRoute>(dialogProperties = DialogProperties(usePlatformDefaultWidth = false)) { SystemNoticeScreen() }
+    navigation<SummaryRoute>(startDestination = SummaryContentRoute, builder = installSummaryRoute)
     navigation<CourseRoute>(startDestination = CourseListRoute, builder = installCourseGraph)
     navigation<ExamRoute>(startDestination = ExamListRoute, builder = installExamGraph)
     transition<GPARoute>(

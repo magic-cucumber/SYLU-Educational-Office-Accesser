@@ -1,4 +1,4 @@
-package top.kagg886.eoa.pages.main.home.notice
+package top.kagg886.eoa.pages.main.home.summary.notice
 
 import androidx.compose.runtime.snapshots.SnapshotStateSet
 import top.kagg886.eoa.util.BaseViewModel

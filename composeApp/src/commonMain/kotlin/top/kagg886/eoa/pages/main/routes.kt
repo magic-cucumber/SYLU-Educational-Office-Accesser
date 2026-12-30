@@ -9,8 +9,6 @@ import top.kagg886.eoa.pages.main.about.AboutScreen
 import top.kagg886.eoa.pages.main.home.HomeRoute
 import top.kagg886.eoa.pages.main.home.installHomeGraph
 import top.kagg886.eoa.pages.main.home.summary.SummaryRoute
-import top.kagg886.eoa.pages.logcat.LogcatRoute
-import top.kagg886.eoa.pages.logcat.LogcatScreen
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
 import top.kagg886.eoa.pages.main.settings.installSettingsGraph
 import top.kagg886.eoa.pages.main.settings.list.SettingListRoute
