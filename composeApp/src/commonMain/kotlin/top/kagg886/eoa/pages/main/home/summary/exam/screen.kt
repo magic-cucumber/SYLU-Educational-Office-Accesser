@@ -9,12 +9,16 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -31,7 +35,6 @@ import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.pages.main.home.summary.components.AdaptiveOverlayPageScaffold
 import top.kagg886.eoa.pages.main.home.summary.content.SummaryState
 import top.kagg886.eoa.pages.main.home.summary.content.UpcomingExamItem
-import top.kagg886.eoa.pages.main.home.summary.content.components.TodayEmptyCard
 import top.kagg886.eoa.pages.main.home.summary.content.summaryViewModelOrNull
 
 @Serializable
@@ -86,18 +89,22 @@ fun SummaryUpcomingExamScreen() {
 
             is SummaryState.Success -> {
                 if (current.upcomingExams.isEmpty()) {
-                    Box(
+                    ErrorPage(
                         modifier = Modifier
                             .fillMaxWidth()
                             .weight(1f)
-                            .padding(16.dp),
-                        contentAlignment = Alignment.TopCenter,
-                    ) {
-                        TodayEmptyCard(
-                            modifier = Modifier.fillMaxWidth(),
-                            title = "近期暂无考试",
-                        )
-                    }
+                            .padding(horizontal = 24.dp),
+                        icon = {
+                            Icon(
+                                imageVector = Icons.Default.Info,
+                                contentDescription = null,
+                                modifier = Modifier.size(80.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        },
+                        title = { Text("提示") },
+                        message = { Text("近期暂无考试") },
+                    )
                 } else {
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().weight(1f),

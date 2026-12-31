@@ -176,9 +176,9 @@ fun formatUpcomingExamCountdown(
     val minutes = totalMinutes % 60L
 
     return when {
-        days > 0L -> if (hours > 0L) "${days}d${hours}h" else "${days}d"
-        hours > 0L -> if (minutes > 0L) "${hours}h${minutes}min" else "${hours}h"
-        else -> "${minutes.coerceAtLeast(1L)}min"
+        days > 0L -> if (hours > 0L) "${days}天${hours}时" else "${days}天"
+        hours > 0L -> if (minutes > 0L) "${hours}时${minutes}分" else "${hours}时"
+        else -> "${minutes.coerceAtLeast(1L)}分"
     }
 }
 
