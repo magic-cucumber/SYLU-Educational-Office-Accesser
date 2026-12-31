@@ -39,6 +39,8 @@ object AppSettingsMMKV : MMKV by MMKV.mmkvWithID("app-settings", mode = MMKVMode
 
     override var hideWeekendCourse: Boolean by boolean("hide-weekend-course", true)
 
+    override var showAllSummaryCards: Boolean by boolean("show-all-summary-cards", false)
+
     override var enableCrashReport: Boolean by boolean("enable-crash-report", false)
 
     override var enableAI: Boolean by boolean("enable-ai", false)
@@ -71,6 +73,7 @@ sealed interface AppSettingsMMKVType {
 
     var hideWeekendCourse: Boolean
 
+    var showAllSummaryCards: Boolean
     var enableCrashReport: Boolean
 
     var enableAI: Boolean

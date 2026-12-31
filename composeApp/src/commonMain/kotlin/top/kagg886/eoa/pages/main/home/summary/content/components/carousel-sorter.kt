@@ -94,6 +94,7 @@ data class RankedSummaryModule(
     val headline: String,
     val metricText: String,
     val isInteractive: Boolean,
+    val isUnavailable: Boolean = false,
     val badges: List<String> = emptyList(),
 )
 
@@ -125,7 +126,29 @@ fun scoreSummaryModule(
 fun partitionSummaryModules(
     input: SummaryModuleSortInput,
     isGraduateClient: Boolean,
+    showAllModules: Boolean = false,
 ): SummaryModulePartition {
+    if (showAllModules) {
+        val visibleInput = input.copy(showExperimentClass = true)
+        val modules = SummaryModuleId.entries.map { id ->
+            val module = scoreSummaryModule(id, visibleInput)
+            if (isGraduateClient && id.requiresUndergrad) {
+                module.copy(
+                    tier = CarouselPriorityTier.P4_EMPTY,
+                    score = id.baseWeight - 30,
+                    tone = CarouselCardTone.SURFACE_CONTAINER_HIGH,
+                    headline = "研究生账号不支持",
+                    metricText = "不可用",
+                    isInteractive = false,
+                    isUnavailable = true,
+                )
+            } else {
+                module
+            }
+        }.sortedWith(SummaryModuleComparator)
+        return SummaryModulePartition(carouselModules = modules, bentoModules = modules)
+    }
+
     val candidates = SummaryModuleId.entries
         .filterNot { isGraduateClient && it.requiresUndergrad }
         .filterNot { it == SummaryModuleId.IN_PROGRESS_COURSE && (input.isHoliday || !input.hasInProgressCourse) }

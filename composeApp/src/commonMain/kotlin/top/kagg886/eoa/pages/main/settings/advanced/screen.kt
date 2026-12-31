@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Notes
@@ -49,6 +51,7 @@ fun AdvancedSettingsScreen() = MainScreen {
 
     val rootModel = rootViewModel()
     val rootState by rootModel.collectAsState()
+    val showAllSummaryCards by rootState.showAllSummaryCards.collectAsState()
     val enableCrashReport by rootState.enableCrashReport.collectAsState()
     val animationSpeed by rootState.animationSpeed.collectAsState()
     val sensitive by rootState.sensitive.collectAsState()
@@ -64,6 +67,8 @@ fun AdvancedSettingsScreen() = MainScreen {
     }
     AdvancedSettingsScreenContent(
         sensitive = sensitive,
+        showAllSummaryCards = showAllSummaryCards,
+        onShowAllSummaryCardsChanged = rootModel::postShowAllSummaryCards,
         enableCrashReport = enableCrashReport,
         onEnableCrashReportChanged = rootModel::postEnableCrashReportSetting,
         animationSpeed = animationSpeed,
@@ -88,6 +93,8 @@ fun AdvancedSettingsScreen() = MainScreen {
 @Composable
 private fun AdvancedSettingsScreenContent(
     sensitive: List<String>,
+    showAllSummaryCards: Boolean,
+    onShowAllSummaryCardsChanged: (Boolean) -> Unit,
     enableCrashReport: Boolean,
     onEnableCrashReportChanged: (Boolean) -> Unit,
     animationSpeed: Float,
@@ -108,6 +115,7 @@ private fun AdvancedSettingsScreenContent(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
+                .verticalScroll(rememberScrollState())
         ) {
             var animationSpeedDialog by remember { mutableStateOf(false) }
             if (animationSpeedDialog) {
@@ -166,6 +174,18 @@ private fun AdvancedSettingsScreenContent(
                     Switch(
                         checked = enableCrashReport,
                         onCheckedChange = onEnableCrashReportChanged,
+                    )
+                },
+            )
+
+            ListItem(
+                content = { Text("强制显示全部概要卡片") },
+                supportingContent = { Text("轮播和网格均显示所有卡片，无数据时显示空状态") },
+                leadingContent = { Icon(Icons.Default.BugReport, contentDescription = null) },
+                trailingContent = {
+                    Switch(
+                        checked = showAllSummaryCards,
+                        onCheckedChange = onShowAllSummaryCardsChanged,
                     )
                 },
             )

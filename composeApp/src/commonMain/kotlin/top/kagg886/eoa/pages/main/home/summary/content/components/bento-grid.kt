@@ -226,6 +226,22 @@ private fun BentoModuleCard(
     onModuleClick: (RankedSummaryModule) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (module.isUnavailable) {
+        CompactBentoMetricCard(
+            icon = module.id.resolveIcon(),
+            title = module.category,
+            metricText = module.metricText,
+            subtitle = module.headline,
+            interactive = false,
+            onClick = {},
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+            iconTint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = modifier,
+        )
+        return
+    }
+
     when (module.id) {
         SummaryModuleId.IN_PROGRESS_COURSE -> InProgressBentoCard(
             module = module,
@@ -316,9 +332,9 @@ private fun InProgressBentoCard(
     }
     val badges = highlight?.badges ?: module.badges
     val location = (highlight?.course as? TodayClass.Single)?.location?.takeIf { it.isNotBlank() }
-    val remainingText = buildString {
+    val remainingText = if (highlight == null) module.metricText else buildString {
         append("距下课 ")
-        append(highlight?.remainingMinutesToEnd ?: 1)
+        append(highlight.remainingMinutesToEnd)
         append(" 分钟")
         if (location != null) {
             append(" · ")

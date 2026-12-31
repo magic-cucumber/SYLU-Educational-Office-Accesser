@@ -93,6 +93,7 @@ fun summaryViewModelOrNull(): SummaryModel? {
             syncState = syncState,
             database = mainViewModel.database,
             showHolidayCourseFlow = rootState.showHolidayCourse,
+            showAllSummaryCardsFlow = rootState.showAllSummaryCards,
             showExperimentClassFlow = rootState.showExperimentClass,
         )
     }
@@ -104,6 +105,7 @@ class SummaryModel(
     private val syncState: MainRouteViewState,
     database: AppDatabase,
     private val showHolidayCourseFlow: StateFlow<Boolean>,
+    private val showAllSummaryCardsFlow: StateFlow<Boolean>,
     private val showExperimentClassFlow: StateFlow<Boolean>,
 ) : BaseViewModel<SummaryState, SummarySideEffect>(
     name = "SummaryModel",
@@ -219,7 +221,8 @@ class SummaryModel(
                     scheduleFlow,
                     academicFlow,
                     minuteClockFlow(),
-                ) { schedule, academic, now ->
+                    showAllSummaryCardsFlow,
+                ) { schedule, academic, now, showAllSummaryCards ->
                     buildSummarySuccessState(
                         now = now,
                         timeZone = timeZone,
@@ -232,6 +235,7 @@ class SummaryModel(
                         unreadNotices = academic.unreadNotices,
                         showHolidayCourse = schedule.showHolidayCourse,
                         showExperimentClass = schedule.showExperimentClass,
+                        showAllSummaryCards = showAllSummaryCards,
                         isGraduateClient = academic.isGraduateClient,
                     )
                 }
@@ -519,6 +523,7 @@ fun buildSummarySuccessState(
     showHolidayCourse: Boolean,
     showExperimentClass: Boolean,
     isGraduateClient: Boolean,
+    showAllSummaryCards: Boolean = false,
 ): SummaryState.Success {
     val localNow = now.toLocalDateTime(timeZone)
     val today = localNow.date
@@ -714,6 +719,7 @@ fun buildSummarySuccessState(
 
     val partition = partitionSummaryModules(
         input = sortInput,
+        showAllModules = showAllSummaryCards,
         isGraduateClient = isGraduateClient,
     )
 

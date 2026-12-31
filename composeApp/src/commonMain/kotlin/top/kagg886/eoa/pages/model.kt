@@ -229,6 +229,12 @@ class RootViewModel(private val database: AppDatabase) :
         }
 
         viewModelScope.launch {
+            state.showAllSummaryCards.collect {
+                AppSettingsMMKV.showAllSummaryCards = it
+            }
+        }
+
+        viewModelScope.launch {
             state.enableCrashReport.collect {
                 AppSettingsMMKV.enableCrashReport = it
             }
@@ -294,6 +300,10 @@ class RootViewModel(private val database: AppDatabase) :
 
     fun postHideWeekendCourseSetting(enabled: Boolean) = intent("setting-hide-weekend-course-$enabled") {
         state.hideWeekendCourse.value = enabled
+    }
+
+    fun postShowAllSummaryCards(enabled: Boolean) = intent("setting-show-all-summary-cards-$enabled") {
+        state.showAllSummaryCards.value = enabled
     }
 
     fun postEnableCrashReportSetting(enabled: Boolean) = intent("setting-enable-crash-report-$enabled") {
@@ -366,6 +376,7 @@ data class RootState(
     val showExperimentClass: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.showExperimentClass),
     val hideWeekendCourse: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.hideWeekendCourse),
     val enableAI: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.enableAI),
+    val showAllSummaryCards: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.showAllSummaryCards),
     val enableCrashReport: MutableStateFlow<Boolean> = MutableStateFlow(AppSettingsMMKV.enableCrashReport),
     val animationSpeed: MutableStateFlow<Float> = MutableStateFlow(AppSettingsMMKV.animationSpeed),
     val sensitive: MutableStateFlow<List<String>> = MutableStateFlow(AppInitializeMMKV.sensitives.values.flatten().distinct().sorted()),

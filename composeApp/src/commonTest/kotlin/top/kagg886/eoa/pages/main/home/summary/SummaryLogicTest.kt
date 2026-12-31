@@ -43,6 +43,53 @@ class SummaryLogicTest {
 
     private val utc = TimeZone.UTC
 
+    @Test
+    fun showAllKeepsEveryModuleInBothSectionsEvenOnHoliday() {
+        for (graduate in listOf(false, true)) {
+            val input = SummaryModuleSortInput(isHoliday = true, showExperimentClass = false)
+            val result = partitionSummaryModules(input, isGraduateClient = graduate, showAllModules = true)
+            val modules = result.carouselModules
+            assertEquals(modules, result.bentoModules)
+            assertEquals(SummaryModuleId.entries.size, modules.size)
+            assertEquals(SummaryModuleId.entries.toSet(), modules.map { it.id }.toSet())
+            val current = modules.single { it.id == SummaryModuleId.IN_PROGRESS_COURSE }
+            assertEquals("暂无课程", current.headline)
+            assertFalse(current.isInteractive)
+            for (module in modules) {
+                assertEquals(graduate && module.id.requiresUndergrad, module.isUnavailable)
+                if (module.isUnavailable) {
+                    assertFalse(module.isInteractive)
+                    assertEquals("不可用", module.metricText)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun showAllPreservesRankingAndRevealsHiddenExperimentData() {
+        val input = SummaryModuleSortInput(
+            hasInProgressCourse = true,
+            inProgressHeadline = "数据结构",
+            examCount30d = 1,
+            nearestExamMinutes = 30,
+            showExperimentClass = false,
+            extendCount = 2,
+            firstExtendName = "电路实验",
+        )
+        val result = partitionSummaryModules(input, isGraduateClient = false, showAllModules = true)
+        assertEquals(result.carouselModules, result.bentoModules)
+        assertEquals(SummaryModuleId.UPCOMING_EXAMS, result.carouselModules.first().id)
+        assertEquals("数据结构", result.carouselModules[1].headline)
+        val experiment = result.bentoModules.single { it.id == SummaryModuleId.EXPERIMENT_CLASSES }
+        assertEquals("电路实验", experiment.headline)
+        assertEquals("2 项", experiment.metricText)
+        assertTrue(experiment.isInteractive)
+
+        val normal = partitionSummaryModules(input, isGraduateClient = false)
+        assertDisjointPartition(normal)
+        assertTrue((normal.carouselModules + normal.bentoModules).none { it.id == experiment.id })
+    }
+
     private fun assertDisjointPartition(partition: SummaryModulePartition) {
         val topIds = partition.carouselModules.map { it.id }.toSet()
         val bottomIds = partition.bentoModules.map { it.id }.toSet()
