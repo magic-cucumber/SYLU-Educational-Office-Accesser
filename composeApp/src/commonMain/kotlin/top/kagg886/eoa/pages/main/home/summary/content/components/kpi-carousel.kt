@@ -187,13 +187,16 @@ fun SummaryKpiCarousel(
             }
         }
 
-        val preferredWidth = computeEqualWidthCarouselItemWidth(
-            innerWidth = maxWidth,
-            largeCount = desiredLargeCount,
-            itemSpacing = CarouselItemSpacing,
-            targetSmallWidth = CarouselTargetSmallWidth,
-        )
         val density = LocalDensity.current
+        // Match Pager's integer page size and spacing so fractional offsets don't clip the end cards.
+        val preferredWidth = with(density) {
+            computeEqualWidthCarouselItemWidth(
+                innerWidth = maxWidth,
+                largeCount = desiredLargeCount,
+                itemSpacing = CarouselItemSpacing.roundToPx().toDp(),
+                targetSmallWidth = CarouselTargetSmallWidth,
+            ).roundToPx().toDp()
+        }
         val layoutDirection = LocalLayoutDirection.current
 
         HorizontalMultiBrowseCarousel(

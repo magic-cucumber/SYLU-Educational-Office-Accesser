@@ -20,7 +20,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -28,7 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -252,7 +250,6 @@ private fun HalfWidthBentoModuleCard(
 
         SummaryModuleId.WEEKLY_LOAD -> WeeklyLoadBentoCard(
             module = module,
-            state = state,
             onClick = { onModuleClick(module) },
             modifier = modifier,
         )
@@ -580,17 +577,9 @@ private fun TermProgressBentoCard(
 @Composable
 private fun WeeklyLoadBentoCard(
     module: RankedSummaryModule,
-    state: SummaryState.Success,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val completed = (state.weeklyTotalCount - state.weeklyRemainingCount).coerceAtLeast(0)
-    val progress = if (state.weeklyTotalCount > 0) {
-        (completed.toFloat() / state.weeklyTotalCount.toFloat()).coerceIn(0f, 1f)
-    } else {
-        0f
-    }
-
     BentoCardSurface(
         interactive = module.isInteractive,
         onClick = onClick,
@@ -618,23 +607,13 @@ private fun WeeklyLoadBentoCard(
                 overflow = TextOverflow.Ellipsis,
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(3.dp)),
-                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                )
-                Text(
-                    text = module.headline,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                text = module.headline,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

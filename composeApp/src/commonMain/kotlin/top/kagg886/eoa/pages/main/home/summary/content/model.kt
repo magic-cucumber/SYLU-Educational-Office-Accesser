@@ -327,80 +327,9 @@ class SummaryModel(
         postSideEffect(SummarySideEffect.NavigateToExamDetail(examId))
     }
 
-    fun redirectToModule(module: EOAHomeModule) =
-        intent("summary-module-nav-${module.name.lowercase()}") {
-            if (module == EOAHomeModule.SUMMARY) return@intent
-            postSideEffect(SummarySideEffect.NavigateToModule(module))
-        }
-
     fun redirectToCourseManage() = intent("summary-course-manage") {
         postSideEffect(SummarySideEffect.NavigateToCourseManage)
     }
-
-    fun redirectToExportIcs() = intent("summary-export-ics") {
-        postSideEffect(SummarySideEffect.NavigateToExportIcs)
-    }
-
-    fun redirectToExportCalendar() = intent("summary-export-calendar") {
-        postSideEffect(SummarySideEffect.NavigateToExportCalendar)
-    }
-
-    fun redirectToExamStatistic() = intent("summary-exam-statistic") {
-        val term = AppSyncMMKV.picker?.default?.asTerm()
-        postSideEffect(
-            SummarySideEffect.NavigateToExamStatistic(
-                year = term?.xnm.orEmpty(),
-                term = term?.xqm.orEmpty(),
-            )
-        )
-    }
-
-    fun redirectToSyncSettings() = intent("summary-sync-settings") {
-        postSideEffect(SummarySideEffect.NavigateToSyncSettings)
-    }
-
-    fun redirectToQuickAction(action: SummaryQuickAction) =
-        intent("summary-quick-action-${action.name.lowercase()}") {
-            when (action) {
-                SummaryQuickAction.COURSE_MANAGE -> {
-                    postSideEffect(SummarySideEffect.NavigateToCourseManage)
-                }
-
-                SummaryQuickAction.EXPORT_ICS -> {
-                    postSideEffect(SummarySideEffect.NavigateToExportIcs)
-                }
-
-                SummaryQuickAction.EXPORT_CALENDAR -> {
-                    postSideEffect(SummarySideEffect.NavigateToExportCalendar)
-                }
-
-                SummaryQuickAction.EXAM_STATISTIC -> {
-                    val term = AppSyncMMKV.picker?.default?.asTerm()
-                    postSideEffect(
-                        SummarySideEffect.NavigateToExamStatistic(
-                            year = term?.xnm.orEmpty(),
-                            term = term?.xqm.orEmpty(),
-                        )
-                    )
-                }
-
-                SummaryQuickAction.SECOND_CLASS -> {
-                    postSideEffect(SummarySideEffect.NavigateToModule(EOAHomeModule.SECOND))
-                }
-
-                SummaryQuickAction.FITNESS -> {
-                    postSideEffect(SummarySideEffect.NavigateToModule(EOAHomeModule.GYM))
-                }
-
-                SummaryQuickAction.LINKS -> {
-                    postSideEffect(SummarySideEffect.NavigateToModule(EOAHomeModule.LINK))
-                }
-
-                SummaryQuickAction.SYNC_SETTINGS -> {
-                    postSideEffect(SummarySideEffect.NavigateToSyncSettings)
-                }
-            }
-        }
 
     private suspend fun Syntax<SummaryState, SummarySideEffect>.emitCourseNavigation(
         course: TodayClass,
@@ -524,22 +453,10 @@ enum class SummaryOverlayTarget {
     SYSTEM_NOTICE,
 }
 
-enum class SummaryQuickAction {
-    COURSE_MANAGE,
-    EXPORT_ICS,
-    EXPORT_CALENDAR,
-    EXAM_STATISTIC,
-    SECOND_CLASS,
-    FITNESS,
-    LINKS,
-    SYNC_SETTINGS,
-}
-
 sealed interface SummaryState {
     data object Loading : SummaryState
 
     data class Success(
-        val isGraduateClient: Boolean,
         val isHolidayMode: Boolean,
         val holidayMessage: String?,
         val carouselModules: List<RankedSummaryModule>,
@@ -548,8 +465,6 @@ sealed interface SummaryState {
         val todayRemainingPlan: List<TodayClass>,
         val todayTotalCount: Int,
         val tomorrowPlan: List<TodayClass>,
-        val weeklyTotalCount: Int,
-        val weeklyRemainingCount: Int,
         val semesterCoursesSummary: SemesterCoursesSummary,
         val termMeta: TermMeta,
         val extendClass: List<CourseExtendEntity>,
@@ -570,13 +485,9 @@ sealed interface SummarySideEffect {
     ) : SummarySideEffect
 
     data class NavigateToExamDetail(val examId: Long) : SummarySideEffect
-    data class NavigateToExamStatistic(val year: String, val term: String) : SummarySideEffect
     data class NavigateToModule(val module: EOAHomeModule) : SummarySideEffect
     data class NavigateToOverlay(val target: SummaryOverlayTarget) : SummarySideEffect
     data object NavigateToCourseManage : SummarySideEffect
-    data object NavigateToExportIcs : SummarySideEffect
-    data object NavigateToExportCalendar : SummarySideEffect
-    data object NavigateToSyncSettings : SummarySideEffect
     data class Toast(val type: SnackBarType, val message: String) : SummarySideEffect
 }
 
@@ -803,7 +714,6 @@ fun buildSummarySuccessState(
     )
 
     return SummaryState.Success(
-        isGraduateClient = isGraduateClient,
         isHolidayMode = isHolidayMode,
         holidayMessage = holidayMessage,
         carouselModules = partition.carouselModules,
@@ -812,8 +722,6 @@ fun buildSummarySuccessState(
         todayRemainingPlan = todayRemainingPlan,
         todayTotalCount = todayTotalCount,
         tomorrowPlan = tomorrowPlan,
-        weeklyTotalCount = weeklyTotalCount,
-        weeklyRemainingCount = weeklyRemainingCount,
         semesterCoursesSummary = semesterCoursesSummary,
         termMeta = termMeta,
         extendClass = effectiveExtendClass,

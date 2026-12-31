@@ -37,17 +37,13 @@ import top.kagg886.eoa.pages.main.MainRoute
 import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.home.course.conflict.CourseConflictRoute
-import top.kagg886.eoa.pages.main.home.course.export_calender.CourseExportCalenderRoute
-import top.kagg886.eoa.pages.main.home.course.export_ics.CourseExportIcsRoute
 import top.kagg886.eoa.pages.main.home.course.manage.list.CourseManageListRoute
 import top.kagg886.eoa.pages.main.home.exam.detail.ExamDetailRoute
-import top.kagg886.eoa.pages.main.home.exam.statistic.ExamStatisticRoute
 import top.kagg886.eoa.pages.main.home.summary.content.components.RankedSummaryModule
 import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryBentoGrid
 import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryBentoGridPlaceholder
 import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryKpiCarousel
 import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryKpiCarouselPlaceholder
-import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryQuickActions
 import top.kagg886.eoa.pages.main.home.summary.exam.SummaryUpcomingExamRoute
 import top.kagg886.eoa.pages.main.home.summary.extend.SummaryExperimentRoute
 import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeRoute
@@ -55,7 +51,6 @@ import top.kagg886.eoa.pages.main.home.summary.today.SummaryTodayRemainingRoute
 import top.kagg886.eoa.pages.main.home.summary.tomorrow.SummaryTomorrowCourseRoute
 import top.kagg886.eoa.pages.main.home.target
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
-import top.kagg886.eoa.pages.main.settings.sync.SyncSettingsRoute
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
@@ -143,36 +138,8 @@ fun SummaryContentScreen() {
                     }
                 }
 
-                is SummarySideEffect.NavigateToExamStatistic -> {
-                    nav.navigate(ExamStatisticRoute(year = effect.year, term = effect.term)) {
-                        popUpTo<SummaryContentRoute> { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-
                 SummarySideEffect.NavigateToCourseManage -> {
                     nav.navigate(CourseManageListRoute) {
-                        popUpTo<SummaryContentRoute> { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-
-                SummarySideEffect.NavigateToExportIcs -> {
-                    nav.navigate(CourseExportIcsRoute) {
-                        popUpTo<SummaryContentRoute> { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-
-                SummarySideEffect.NavigateToExportCalendar -> {
-                    nav.navigate(CourseExportCalenderRoute) {
-                        popUpTo<SummaryContentRoute> { inclusive = false }
-                        launchSingleTop = true
-                    }
-                }
-
-                SummarySideEffect.NavigateToSyncSettings -> {
-                    nav.navigate(SyncSettingsRoute) {
                         popUpTo<SummaryContentRoute> { inclusive = false }
                         launchSingleTop = true
                     }
@@ -249,7 +216,6 @@ fun SummaryContentScreen() {
                 onModuleClick = { model.onModuleClicked(it) },
                 onExamDetailClick = { model.redirectToExamDetail(it) },
                 onExamCourseClick = { model.redirectToExamCourse(it) },
-                onQuickAction = { model.redirectToQuickAction(it) },
             )
         }
     }
@@ -261,7 +227,6 @@ private fun SummaryDashboardContent(
     onModuleClick: (RankedSummaryModule) -> Unit,
     onExamDetailClick: (Long) -> Unit,
     onExamCourseClick: (Long) -> Unit,
-    onQuickAction: (SummaryQuickAction) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val suiteType = LocalNavigationSuiteType.current
@@ -327,21 +292,6 @@ private fun SummaryDashboardContent(
                                 modifier = Modifier.fillMaxWidth(),
                             )
                         }
-                    }
-
-                    item(key = "quick-actions") {
-                        SummaryQuickActions(
-                            isGraduateClient = state.isGraduateClient,
-                            onCourseManage = { onQuickAction(SummaryQuickAction.COURSE_MANAGE) },
-                            onExportIcs = { onQuickAction(SummaryQuickAction.EXPORT_ICS) },
-                            onExportCalendar = { onQuickAction(SummaryQuickAction.EXPORT_CALENDAR) },
-                            onExamStatistic = { onQuickAction(SummaryQuickAction.EXAM_STATISTIC) },
-                            onNavigateSecondClass = { onQuickAction(SummaryQuickAction.SECOND_CLASS) },
-                            onNavigateFitness = { onQuickAction(SummaryQuickAction.FITNESS) },
-                            onNavigateLinks = { onQuickAction(SummaryQuickAction.LINKS) },
-                            onSyncSettings = { onQuickAction(SummaryQuickAction.SYNC_SETTINGS) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
                     }
                 }
             }
