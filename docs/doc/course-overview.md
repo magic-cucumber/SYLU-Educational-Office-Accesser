@@ -156,7 +156,7 @@
 
 </div>
 
-导出的 `.ics` 文件自带提前 30 分钟音频提醒，可导入 Apple 日历、Google 日历、Outlook 等应用，也适合备份自建课。
+导出的 `.ics` 文件自带提前 30 分钟音频提醒，适合备份自建课。支持导入 Apple 日历、Google 日历、Outlook 等应用。
 
 ![ICS 导出成功](./course-overview.assets/ics-succes.png)
 
