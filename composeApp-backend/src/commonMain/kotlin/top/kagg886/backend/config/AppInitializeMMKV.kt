@@ -34,7 +34,7 @@ object AppInitializeMMKV :
     override var announce: String by string("announce", "")
     override var link: List<Link> by json("link", listOf())
 
-    override var tutorialSummary: Boolean by boolean("tutorial-summary", true)
+    override var tutorialSummary: Boolean by boolean("tutorial-summary-v2", true)
     override var tutorialCourseList: Boolean by boolean("tutorial-course-list", true)
     override var tutorialCourseManage: Boolean by boolean("tutorial-course-manage", true)
     override var tutorialExamList: Boolean by boolean("tutorial-exam-list", true)

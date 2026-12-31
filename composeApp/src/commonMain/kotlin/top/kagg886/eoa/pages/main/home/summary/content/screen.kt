@@ -15,7 +15,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -65,32 +64,20 @@ fun SummaryContentScreen() {
     val currentClient by AppLoginPropertiesMMKV.clientIdFlow.collectAsState()
     val isGraduateClient = currentClient == GRADUATE_CLIENT_ID
 
+    val model = summaryViewModelOrNull() ?: return
+    val state by model.collectAsState()
+    val dashboard = state as? SummaryState.Success
+    val carouselSteps = if (dashboard?.carouselModules.isNullOrEmpty()) 0 else 2
+    val cardSteps = if (dashboard?.bentoModules.isNullOrEmpty()) 0 else 1
+    val fabStep = carouselSteps + cardSteps
+
     RevealContainer(
-        steps = if (isGraduateClient) 2 else 3,
+        steps = fabStep + if (isGraduateClient || dashboard == null) 0 else 1,
         field = AppInitializeMMKV::tutorialSummary,
     ) {
         val nav = LocalNavController.current
         val snack = LocalSnackBarHost.current
-        val suiteType = LocalNavigationSuiteType.current
-
-        val suiteArrow = when (suiteType) {
-            NavigationSuiteType.ShortNavigationBarCompact,
-            NavigationSuiteType.ShortNavigationBarMedium,
-            NavigationSuiteType.NavigationBar -> ContainerArrow.Top
-
-            else -> ContainerArrow.End
-        }
-
-        val fabArrow = when (suiteType) {
-            NavigationSuiteType.ShortNavigationBarCompact,
-            NavigationSuiteType.ShortNavigationBarMedium,
-            NavigationSuiteType.NavigationBar -> ContainerArrow.Top
-
-            else -> ContainerArrow.Bottom
-        }
-
-        val model = summaryViewModelOrNull() ?: return@RevealContainer
-        val state by model.collectAsState()
+        val fabArrow = if (LocalNavigationSuiteType.current.isNavigationBar) ContainerArrow.Top else ContainerArrow.Bottom
 
         model.collectSideEffect { effect ->
             when (effect) {
@@ -160,15 +147,11 @@ fun SummaryContentScreen() {
             }
         }
 
-        val unreadNoticeCount = (state as? SummaryState.Success)?.unreadNoticeCount ?: 0
-
-        val homeFabModifier = Modifier.applyIf(!isGraduateClient) {
-            revealableAutoMeasured(2, fabArrow) {
-                Text("点这里查看学校通知，重要消息会集中放在这里。")
+        val unreadNoticeCount = dashboard?.unreadNoticeCount ?: 0
+        val homeFabModifier = Modifier.applyIf(!isGraduateClient && dashboard != null) {
+            revealableAutoMeasured(fabStep, fabArrow) {
+                Text("点击这里查看学校通知，一般调课放假会在这里发布。")
             }
-        }
-        val homeNavigationModifier = Modifier.revealableAutoMeasured(0, suiteArrow) {
-            Text("这里是主导航。可以在概要、课表、考试等页面之间切换。")
         }
 
         HomeScreen(
@@ -182,14 +165,10 @@ fun SummaryContentScreen() {
                         onClick = {
                             nav.navigate(SettingsRoute)
                         },
-                        modifier = Modifier.revealableAutoMeasured(1, ContainerArrow.Bottom) {
-                            Text("这里可以打开设置，修改账号、同步和显示相关选项。")
-                        },
                     ) {
                         Icon(Icons.Default.AccountBox, contentDescription = "设置")
                     }
                 }
-                navigationModifier(homeNavigationModifier)
 
                 if (!isGraduateClient) {
                     fab(
@@ -289,7 +268,12 @@ private fun SummaryDashboardContent(
                                 onModuleClick = onModuleClick,
                                 onExamDetailClick = onExamDetailClick,
                                 onExamCourseClick = onExamCourseClick,
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().revealableAutoMeasured(
+                                    step = if (state.carouselModules.isEmpty()) 0 else 2,
+                                    arrow = ContainerArrow.Top,
+                                ) {
+                                    Text("更多教务信息会以卡片形式展示在这里，部分卡片支持点击查看详情。")
+                                },
                             )
                         }
                     }

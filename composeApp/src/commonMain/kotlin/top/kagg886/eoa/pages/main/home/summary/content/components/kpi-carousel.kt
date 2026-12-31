@@ -68,6 +68,8 @@ import top.kagg886.eoa.pages.main.home.summary.TodayClass
 import top.kagg886.eoa.pages.main.home.summary.content.InProgressCourseHighlight
 import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
 import top.kagg886.eoa.util.shared.OverlayClip
+import top.kagg886.eoa.component.reveal.ContainerArrow
+import top.kagg886.eoa.component.reveal.revealableAutoMeasured
 import top.kagg886.eoa.util.shared.applyIf
 import top.kagg886.eoa.util.shared.rememberSharedContentState
 import top.kagg886.eoa.util.shared.shareBoundsComposed
@@ -101,12 +103,28 @@ fun SummaryKpiCarousel(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val desiredLargeCount = desiredCarouselLargeCount(maxWidth)
 
-        if (items.size <= desiredLargeCount) {
+        val scrollable = items.size > desiredLargeCount
+        val carouselModifier = Modifier.fillMaxWidth().height(CarouselHeight)
+            .revealableAutoMeasured(0, ContainerArrow.Bottom) {
+                Text(
+                    if (scrollable) "这里会优先展示你当前最关心的信息，左右滑动可以查看更多内容。"
+                    else "这里会优先展示你当前最关心的信息。"
+                )
+            }
+
+        val itemTutorialModifier = Modifier.revealableAutoMeasured(1, ContainerArrow.Bottom) {
+            Text(
+                if (scrollable) "点击缩小的卡片可以展开它，部分卡片展开后还可以点击查看详情。"
+                else "部分卡片支持点击查看详情。"
+            )
+        }
+
+        if (!scrollable) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(CarouselHeight),
+                modifier = carouselModifier,
                 horizontalArrangement = Arrangement.spacedBy(CarouselItemSpacing),
             ) {
-                items.forEach { card ->
+                items.forEachIndexed { index, card ->
                     val (containerColor, contentColor) = card.tone.resolveColors()
                     val sharedKey = if (card.id == SummaryModuleId.IN_PROGRESS_COURSE) {
                         inProgressSharedBoundsKey
@@ -115,6 +133,7 @@ fun SummaryKpiCarousel(
                     }
                     val cardModifier = Modifier
                         .weight(1f)
+                        .applyIf(index == 0) { then(itemTutorialModifier) }
                         .fillMaxHeight()
                         .applyIf(sharedKey) { key ->
                             shareBoundsComposed(
@@ -202,7 +221,7 @@ fun SummaryKpiCarousel(
         HorizontalMultiBrowseCarousel(
             state = carouselState,
             preferredItemWidth = preferredWidth,
-            modifier = Modifier.fillMaxWidth().height(CarouselHeight),
+            modifier = carouselModifier,
             itemSpacing = CarouselItemSpacing,
             minSmallItemWidth = CarouselMinSmallWidth,
             maxSmallItemWidth = CarouselMaxSmallWidth,
@@ -234,6 +253,7 @@ fun SummaryKpiCarousel(
                 },
                 modifier = Modifier
                     .fillMaxSize()
+                    .applyIf(index == carouselState.currentItem) { then(itemTutorialModifier) }
                     .applyIf(sharedKey) { key ->
                         shareBoundsComposed(
                             sharedContentState = rememberSharedContentState(key = key),
