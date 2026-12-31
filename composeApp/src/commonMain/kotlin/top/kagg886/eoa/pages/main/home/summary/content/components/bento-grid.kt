@@ -3,10 +3,10 @@ package top.kagg886.eoa.pages.main.home.summary.content.components
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.RemeasureToBounds
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -48,88 +49,87 @@ import top.kagg886.eoa.util.shared.OverlayClip
 import top.kagg886.eoa.util.shared.applyIf
 import top.kagg886.eoa.util.shared.rememberSharedContentState
 import top.kagg886.eoa.util.shared.shareBoundsComposed
-import top.kagg886.sylu_eoa.api.v2.bean.ExamStatus
 
 private val BentoCardShape = RoundedCornerShape(24.dp)
-private val BentoInnerRowShape = RoundedCornerShape(14.dp)
 private val BentoRowSpacing = 10.dp
-private val HalfBentoMinHeight = 124.dp
+private val BentoExpandedRowSpacing = 12.dp
+private val BentoCardHeight = 124.dp
+
+data class BentoRowItem(
+    val module: RankedSummaryModule,
+    val span: Int,
+)
+
+fun SummaryModuleId.bentoSpan(): Int = if (isFullWidthBento) 2 else 1
+
+fun packBentoRows(
+    modules: List<RankedSummaryModule>,
+    columns: Int,
+): List<List<BentoRowItem>> {
+    require(columns >= 2) { "columns must be at least 2" }
+    val rows = mutableListOf<MutableList<BentoRowItem>>()
+    val remaining = mutableListOf<Int>()
+
+    for (module in modules) {
+        val span = module.id.bentoSpan().coerceAtMost(columns)
+        val targetRowIndex = remaining.indexOfFirst { it >= span }
+        if (targetRowIndex >= 0) {
+            rows[targetRowIndex].add(BentoRowItem(module, span))
+            remaining[targetRowIndex] -= span
+        } else {
+            rows.add(mutableListOf(BentoRowItem(module, span)))
+            remaining.add(columns - span)
+        }
+    }
+
+    return rows
+}
 
 @Composable
 fun SummaryBentoGrid(
     state: SummaryState.Success,
-    isExpanded: Boolean,
+    isTablet: Boolean,
     onModuleClick: (RankedSummaryModule) -> Unit,
-    onExamDetailClick: (Long) -> Unit,
-    onExamCourseClick: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     if (state.bentoModules.isEmpty()) return
 
-    val (fullWidthModules, halfWidthModules) = state.bentoModules.partition { it.id.isFullWidthBento }
-    val gridSpacing = if (isExpanded) 12.dp else BentoRowSpacing
+    val columns = if (isTablet) 4 else 2
+    val gridSpacing = if (isTablet) BentoExpandedRowSpacing else BentoRowSpacing
+    val rows = packBentoRows(state.bentoModules, columns = columns)
 
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(gridSpacing),
-    ) {
-        halfWidthModules.chunked(2).forEach { pair ->
-            if (pair.size == 2) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val totalWidthPx = constraints.maxWidth
+        val spacingPx = with(density) { gridSpacing.roundToPx() }
+        val spacingDp = with(density) { spacingPx.toDp() }
+        val stride = totalWidthPx + spacingPx
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacingDp),
+        ) {
+            rows.forEach { rowItems ->
                 Row(
                     modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(gridSpacing),
+                    horizontalArrangement = Arrangement.spacedBy(spacingDp),
                 ) {
-                    pair.forEach { module ->
-                        HalfWidthBentoModuleCard(
-                            module = module,
+                    var currentCol = 0
+                    rowItems.forEach { item ->
+                        val effectiveSpan = if (!isTablet && rowItems.size == 1) columns else item.span
+                        val startPx = (stride * currentCol) / columns
+                        val endPx = (stride * (currentCol + effectiveSpan)) / columns - spacingPx
+                        val cardWidth = with(density) { (endPx - startPx).coerceAtLeast(0).toDp() }
+                        currentCol += effectiveSpan
+
+                        BentoModuleCard(
+                            module = item.module,
                             state = state,
                             onModuleClick = onModuleClick,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
+                            modifier = Modifier.width(cardWidth).fillMaxHeight(),
                         )
                     }
                 }
-            } else {
-                HalfWidthBentoModuleCard(
-                    module = pair.first(),
-                    state = state,
-                    onModuleClick = onModuleClick,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
-        val fullRows = if (isExpanded) {
-            fullWidthModules.chunked(2)
-        } else {
-            fullWidthModules.map { listOf(it) }
-        }
-
-        fullRows.forEach { rowModules ->
-            if (rowModules.size == 2) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                ) {
-                    rowModules.forEach { module ->
-                        FullWidthBentoModuleCard(
-                            module = module,
-                            state = state,
-                            onModuleClick = onModuleClick,
-                            onExamDetailClick = onExamDetailClick,
-                            onExamCourseClick = onExamCourseClick,
-                            modifier = Modifier.weight(1f).fillMaxHeight(),
-                        )
-                    }
-                }
-            } else {
-                FullWidthBentoModuleCard(
-                    module = rowModules.first(),
-                    state = state,
-                    onModuleClick = onModuleClick,
-                    onExamDetailClick = onExamDetailClick,
-                    onExamCourseClick = onExamCourseClick,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
     }
@@ -137,43 +137,56 @@ fun SummaryBentoGrid(
 
 @Composable
 fun SummaryBentoGridPlaceholder(
+    isTablet: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BentoRowSpacing),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().height(HalfBentoMinHeight),
-            horizontalArrangement = Arrangement.spacedBy(BentoRowSpacing),
+    val columns = if (isTablet) 4 else 2
+    val gridSpacing = if (isTablet) BentoExpandedRowSpacing else BentoRowSpacing
+    val placeholderRows = if (isTablet) {
+        listOf(listOf(1, 1, 2))
+    } else {
+        listOf(listOf(1, 1), listOf(2))
+    }
+
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val density = LocalDensity.current
+        val totalWidthPx = constraints.maxWidth
+        val spacingPx = with(density) { gridSpacing.roundToPx() }
+        val spacingDp = with(density) { spacingPx.toDp() }
+        val stride = totalWidthPx + spacingPx
+
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(spacingDp),
         ) {
-            repeat(2) {
-                Surface(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .placeholder(
-                            visible = true,
+            placeholderRows.forEach { rowSpans ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().height(BentoCardHeight),
+                    horizontalArrangement = Arrangement.spacedBy(spacingDp),
+                ) {
+                    var currentCol = 0
+                    rowSpans.forEach { span ->
+                        val startPx = (stride * currentCol) / columns
+                        val endPx = (stride * (currentCol + span)) / columns - spacingPx
+                        val cardWidth = with(density) { (endPx - startPx).coerceAtLeast(0).toDp() }
+                        currentCol += span
+
+                        Surface(
+                            modifier = Modifier
+                                .width(cardWidth)
+                                .fillMaxHeight()
+                                .placeholder(
+                                    visible = true,
+                                    shape = BentoCardShape,
+                                    highlight = PlaceholderHighlight.shimmer(),
+                                ),
                             shape = BentoCardShape,
-                            highlight = PlaceholderHighlight.shimmer(),
-                        ),
-                    shape = BentoCardShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                ) {}
+                            color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        ) {}
+                    }
+                }
             }
         }
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(136.dp)
-                .placeholder(
-                    visible = true,
-                    shape = BentoCardShape,
-                    highlight = PlaceholderHighlight.shimmer(),
-                ),
-            shape = BentoCardShape,
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-        ) {}
     }
 }
 
@@ -207,7 +220,7 @@ private fun BentoCardSurface(
 }
 
 @Composable
-private fun HalfWidthBentoModuleCard(
+private fun BentoModuleCard(
     module: RankedSummaryModule,
     state: SummaryState.Success,
     onModuleClick: (RankedSummaryModule) -> Unit,
@@ -261,27 +274,10 @@ private fun HalfWidthBentoModuleCard(
             modifier = modifier,
         )
 
-        SummaryModuleId.UPCOMING_EXAMS,
-        SummaryModuleId.COMPLETED_EXAMS,
-        SummaryModuleId.SEMESTER_COURSES -> Unit
-    }
-}
-
-@Composable
-private fun FullWidthBentoModuleCard(
-    module: RankedSummaryModule,
-    state: SummaryState.Success,
-    onModuleClick: (RankedSummaryModule) -> Unit,
-    onExamDetailClick: (Long) -> Unit,
-    onExamCourseClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    when (module.id) {
         SummaryModuleId.UPCOMING_EXAMS -> UpcomingExamsBentoCard(
             module = module,
             exams = state.upcomingExams,
             onCardClick = { onModuleClick(module) },
-            onExamCourseClick = onExamCourseClick,
             modifier = modifier,
         )
 
@@ -289,7 +285,6 @@ private fun FullWidthBentoModuleCard(
             module = module,
             exams = state.recentExams,
             onCardClick = { onModuleClick(module) },
-            onExamDetailClick = onExamDetailClick,
             modifier = modifier,
         )
 
@@ -299,14 +294,6 @@ private fun FullWidthBentoModuleCard(
             onCardClick = { onModuleClick(module) },
             modifier = modifier,
         )
-
-        SummaryModuleId.IN_PROGRESS_COURSE,
-        SummaryModuleId.TODAY_REMAINING,
-        SummaryModuleId.TOMORROW_COURSES,
-        SummaryModuleId.EXPERIMENT_CLASSES,
-        SummaryModuleId.TERM_PROGRESS,
-        SummaryModuleId.WEEKLY_LOAD,
-        SummaryModuleId.UNREAD_NOTICES -> Unit
     }
 }
 
@@ -345,7 +332,7 @@ private fun InProgressBentoCard(
         containerColor = MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         modifier = modifier
-            .heightIn(min = HalfBentoMinHeight)
+            .heightIn(min = BentoCardHeight)
             .applyIf(sharedBoundsKey) { key ->
                 shareBoundsComposed(
                     sharedContentState = rememberSharedContentState(key = key),
@@ -359,7 +346,7 @@ private fun InProgressBentoCard(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            BentoHalfHeader(
+            BentoCardHeader(
                 icon = module.id.resolveIcon(),
                 title = module.category,
                 showChevron = module.isInteractive,
@@ -424,7 +411,7 @@ private fun TodayRemainingBentoCard(
         }
     } ?: module.headline
 
-    CompactHalfMetricBentoCard(
+    CompactBentoMetricCard(
         icon = module.id.resolveIcon(),
         title = module.category,
         metricText = module.metricText,
@@ -459,7 +446,7 @@ private fun TomorrowCoursesBentoCard(
         }
     } ?: module.headline
 
-    CompactHalfMetricBentoCard(
+    CompactBentoMetricCard(
         icon = module.id.resolveIcon(),
         title = module.category,
         metricText = module.metricText,
@@ -486,7 +473,7 @@ private fun ExperimentClassesBentoCard(
 ) {
     val subtitle = state.extendClass.firstOrNull()?.name?.ifBlank { module.headline } ?: module.headline
 
-    CompactHalfMetricBentoCard(
+    CompactBentoMetricCard(
         icon = module.id.resolveIcon(),
         title = module.category,
         metricText = module.metricText,
@@ -515,13 +502,13 @@ private fun TermProgressBentoCard(
         onClick = {},
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.heightIn(min = HalfBentoMinHeight),
+        modifier = modifier.heightIn(min = BentoCardHeight),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            BentoHalfHeader(
+            BentoCardHeader(
                 icon = module.id.resolveIcon(),
                 title = module.category,
                 showChevron = false,
@@ -580,42 +567,18 @@ private fun WeeklyLoadBentoCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BentoCardSurface(
+    CompactBentoMetricCard(
+        icon = module.id.resolveIcon(),
+        title = module.category,
+        metricText = module.metricText,
+        subtitle = module.headline,
         interactive = module.isInteractive,
         onClick = onClick,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier.heightIn(min = HalfBentoMinHeight),
-    ) {
-        Column(
-            modifier = Modifier.fillMaxSize().padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            BentoHalfHeader(
-                icon = module.id.resolveIcon(),
-                title = module.category,
-                showChevron = module.isInteractive,
-                iconTint = MaterialTheme.colorScheme.primary,
-                labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-
-            Text(
-                text = module.metricText,
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-
-            Text(
-                text = module.headline,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-    }
+        iconTint = MaterialTheme.colorScheme.primary,
+        modifier = modifier,
+    )
 }
 
 @Composable
@@ -642,7 +605,7 @@ private fun UnreadNoticesBentoCard(
         MaterialTheme.colorScheme.onSurfaceVariant
     }
 
-    CompactHalfMetricBentoCard(
+    CompactBentoMetricCard(
         icon = module.id.resolveIcon(),
         title = module.category,
         metricText = module.metricText,
@@ -659,7 +622,118 @@ private fun UnreadNoticesBentoCard(
 }
 
 @Composable
-private fun CompactHalfMetricBentoCard(
+private fun UpcomingExamsBentoCard(
+    module: RankedSummaryModule,
+    exams: List<UpcomingExamItem>,
+    onCardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val nearest = exams.firstOrNull()
+    val isUrgent = nearest?.isUrgent == true
+    val containerColor = if (isUrgent) {
+        MaterialTheme.colorScheme.errorContainer
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    }
+    val contentColor = if (isUrgent) {
+        MaterialTheme.colorScheme.onErrorContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val secondaryTextColor = if (isUrgent) {
+        contentColor.copy(alpha = 0.84f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val subtitle = nearest?.let { exam ->
+        buildString {
+            append(exam.displayTitle)
+            append(" · ")
+            append(exam.countdownText)
+            if (exam.room.isNotBlank() && exam.room != "待定") {
+                append(" · ")
+                append(exam.room)
+            }
+        }
+    } ?: "未来 30 天暂无考试"
+
+    CompactBentoMetricCard(
+        icon = module.id.resolveIcon(),
+        title = module.category,
+        metricText = "${exams.size} 场",
+        subtitle = subtitle,
+        interactive = module.isInteractive,
+        onClick = onCardClick,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        iconTint = if (isUrgent) contentColor else MaterialTheme.colorScheme.primary,
+        labelColor = secondaryTextColor,
+        subtitleColor = secondaryTextColor,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun CompletedExamsBentoCard(
+    module: RankedSummaryModule,
+    exams: List<ExamEntity>,
+    onCardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val latest = exams.firstOrNull()
+    val subtitle = latest?.let { exam ->
+        "${exam.name} · ${formatExamScore(exam)}"
+    } ?: "本学期暂无成绩"
+
+    CompactBentoMetricCard(
+        icon = module.id.resolveIcon(),
+        title = module.category,
+        metricText = "${exams.size} 科",
+        subtitle = subtitle,
+        interactive = module.isInteractive,
+        onClick = onCardClick,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        iconTint = MaterialTheme.colorScheme.primary,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SemesterCoursesBentoCard(
+    module: RankedSummaryModule,
+    state: SummaryState.Success,
+    onCardClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val summary = state.semesterCoursesSummary
+    val subtitle = if (summary.totalCount <= 0) {
+        "暂无课程"
+    } else {
+        buildString {
+            append("共 ${formatSemesterCredits(summary.totalCredits)} 学分")
+            if (summary.degreeCourseCount > 0) {
+                append(" · 学位课 ${summary.degreeCourseCount} 门")
+            }
+        }
+    }
+
+    CompactBentoMetricCard(
+        icon = module.id.resolveIcon(),
+        title = module.category,
+        metricText = "${summary.totalCount} 门",
+        subtitle = subtitle,
+        interactive = module.isInteractive,
+        onClick = onCardClick,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        iconTint = MaterialTheme.colorScheme.primary,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun CompactBentoMetricCard(
     icon: ImageVector,
     title: String,
     metricText: String,
@@ -678,13 +752,13 @@ private fun CompactHalfMetricBentoCard(
         onClick = onClick,
         containerColor = containerColor,
         contentColor = contentColor,
-        modifier = modifier.heightIn(min = HalfBentoMinHeight),
+        modifier = modifier.heightIn(min = BentoCardHeight),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(16.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            BentoHalfHeader(
+            BentoCardHeader(
                 icon = icon,
                 title = title,
                 showChevron = interactive,
@@ -710,298 +784,7 @@ private fun CompactHalfMetricBentoCard(
 }
 
 @Composable
-private fun UpcomingExamsBentoCard(
-    module: RankedSummaryModule,
-    exams: List<UpcomingExamItem>,
-    onCardClick: () -> Unit,
-    onExamCourseClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val preview = exams.take(2)
-    BentoCardSurface(
-        interactive = module.isInteractive,
-        onClick = onCardClick,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            BentoSummaryHeader(
-                icon = module.id.resolveIcon(),
-                title = module.category,
-                trailingText = "${exams.size} 场",
-                showChevron = module.isInteractive,
-            )
-            if (preview.isEmpty()) {
-                Text(
-                    text = "未来 30 天暂无考试",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preview.forEach { exam ->
-                        val countdownColor = when {
-                            exam.isUrgent -> MaterialTheme.colorScheme.error
-                            exam.isWithinWeek -> MaterialTheme.colorScheme.primary
-                            else -> MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                        Surface(
-                            onClick = { onExamCourseClick(exam.courseId) },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = BentoInnerRowShape,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    Text(
-                                        text = exam.displayTitle,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f, fill = false),
-                                    )
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = exam.room,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                Text(
-                                    text = exam.countdownText,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    fontWeight = if (exam.isUrgent || exam.isWithinWeek) {
-                                        FontWeight.SemiBold
-                                    } else {
-                                        FontWeight.Normal
-                                    },
-                                    color = countdownColor,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompletedExamsBentoCard(
-    module: RankedSummaryModule,
-    exams: List<ExamEntity>,
-    onCardClick: () -> Unit,
-    onExamDetailClick: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val preview = exams.take(3)
-    BentoCardSurface(
-        interactive = module.isInteractive,
-        onClick = onCardClick,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            BentoSummaryHeader(
-                icon = module.id.resolveIcon(),
-                title = module.category,
-                trailingText = "${exams.size} 科",
-                showChevron = module.isInteractive,
-            )
-            if (preview.isEmpty()) {
-                Text(
-                    text = "暂无成绩",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preview.forEach { exam ->
-                        val scoreText = formatExamScore(exam)
-                        val scoreColor = when (exam.status) {
-                            ExamStatus.FAILED -> MaterialTheme.colorScheme.error
-                            ExamStatus.RE_SUCCESS -> MaterialTheme.colorScheme.tertiary
-                            ExamStatus.SUCCESS -> MaterialTheme.colorScheme.primary
-                        }
-                        val examId = exam.id
-                        if (examId != null) {
-                            Surface(
-                                onClick = { onExamDetailClick(examId) },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = BentoInnerRowShape,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ) {
-                                CompletedExamRowContent(
-                                    name = exam.name,
-                                    scoreText = scoreText,
-                                    scoreColor = scoreColor,
-                                )
-                            }
-                        } else {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = BentoInnerRowShape,
-                                color = MaterialTheme.colorScheme.surfaceContainer,
-                                contentColor = MaterialTheme.colorScheme.onSurface,
-                            ) {
-                                CompletedExamRowContent(
-                                    name = exam.name,
-                                    scoreText = scoreText,
-                                    scoreColor = scoreColor,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CompletedExamRowContent(
-    name: String,
-    scoreText: String,
-    scoreColor: Color,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = name,
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        Text(
-            text = scoreText,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = scoreColor,
-            maxLines = 1,
-        )
-    }
-}
-
-@Composable
-private fun SemesterCoursesBentoCard(
-    module: RankedSummaryModule,
-    state: SummaryState.Success,
-    onCardClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val summary = state.semesterCoursesSummary
-    val preview = summary.previewCourses.take(2)
-    BentoCardSurface(
-        interactive = module.isInteractive,
-        onClick = onCardClick,
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        modifier = modifier,
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            BentoSummaryHeader(
-                icon = module.id.resolveIcon(),
-                title = module.category,
-                trailingText = "共 ${summary.totalCount} 门 · ${formatSemesterCredits(summary.totalCredits)} 学分",
-                showChevron = module.isInteractive,
-            )
-            if (preview.isEmpty()) {
-                Text(
-                    text = "暂无课程",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    preview.forEach { course ->
-                        Surface(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = BentoInnerRowShape,
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(
-                                    text = course.name,
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.Medium,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                if (course.isDegreeRequired) {
-                                    Surface(
-                                        shape = RoundedCornerShape(6.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    ) {
-                                        Text(
-                                            text = "学位",
-                                            style = MaterialTheme.typography.labelSmall,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp),
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = "${formatSemesterCredits(course.credits.toDouble())} 学分",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun BentoHalfHeader(
+private fun BentoCardHeader(
     icon: ImageVector,
     title: String,
     showChevron: Boolean,
@@ -1032,49 +815,6 @@ private fun BentoHalfHeader(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                 contentDescription = null,
                 tint = labelColor,
-                modifier = Modifier.size(18.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun BentoSummaryHeader(
-    icon: ImageVector,
-    title: String,
-    trailingText: String,
-    showChevron: Boolean,
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(18.dp),
-        )
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
-        Spacer(Modifier.weight(1f))
-        Text(
-            text = trailingText,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (showChevron) {
-            Icon(
-                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
             )
         }

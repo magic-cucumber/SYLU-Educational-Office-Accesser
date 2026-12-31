@@ -193,8 +193,6 @@ fun SummaryContentScreen() {
             SummaryDashboardContent(
                 state = state,
                 onModuleClick = { model.onModuleClicked(it) },
-                onExamDetailClick = { model.redirectToExamDetail(it) },
-                onExamCourseClick = { model.redirectToExamCourse(it) },
             )
         }
     }
@@ -204,12 +202,11 @@ fun SummaryContentScreen() {
 private fun SummaryDashboardContent(
     state: SummaryState,
     onModuleClick: (RankedSummaryModule) -> Unit,
-    onExamDetailClick: (Long) -> Unit,
-    onExamCourseClick: (Long) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val suiteType = LocalNavigationSuiteType.current
-        val isExpanded = !suiteType.isNavigationBar && maxWidth >= 720.dp
+        val isTablet = !suiteType.isNavigationBar
+        val isExpanded = isTablet && maxWidth >= 720.dp
         val horizontalContentPadding = if (isExpanded) 32.dp else 16.dp
         val contentPadding = PaddingValues(
             start = horizontalContentPadding,
@@ -244,7 +241,10 @@ private fun SummaryDashboardContent(
                         SummaryKpiCarouselPlaceholder(modifier = Modifier.fillMaxWidth())
                     }
                     item(key = "bento-grid-placeholder") {
-                        SummaryBentoGridPlaceholder(modifier = Modifier.fillMaxWidth())
+                        SummaryBentoGridPlaceholder(
+                            isTablet = isTablet,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
                     }
                 }
 
@@ -264,10 +264,8 @@ private fun SummaryDashboardContent(
                         item(key = "bento-grid") {
                             SummaryBentoGrid(
                                 state = state,
-                                isExpanded = isExpanded,
+                                isTablet = isTablet,
                                 onModuleClick = onModuleClick,
-                                onExamDetailClick = onExamDetailClick,
-                                onExamCourseClick = onExamCourseClick,
                                 modifier = Modifier.fillMaxWidth().revealableAutoMeasured(
                                     step = if (state.carouselModules.isEmpty()) 0 else 2,
                                     arrow = ContainerArrow.Top,

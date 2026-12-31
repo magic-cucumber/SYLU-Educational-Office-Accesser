@@ -21,6 +21,7 @@ import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryModuleP
 import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryModuleSortInput
 import top.kagg886.eoa.pages.main.home.summary.content.components.computeEqualWidthCarouselItemWidth
 import top.kagg886.eoa.pages.main.home.summary.content.components.desiredCarouselLargeCount
+import top.kagg886.eoa.pages.main.home.summary.content.components.packBentoRows
 import top.kagg886.eoa.pages.main.home.summary.content.components.partitionSummaryModules
 import top.kagg886.eoa.pages.main.home.summary.content.components.scoreSummaryModule
 import top.kagg886.eoa.pages.main.home.summary.content.summarizeSemesterCourses
@@ -604,6 +605,49 @@ class SummaryLogicTest {
         assertEquals(116f, computeEqualWidthCarouselItemWidth(200.dp, 2).value, 0.001f)
     }
 
+    @Test
+    fun packBentoRowsSupportsMixedTablet4ColAndPhone2Col() {
+        val emptyInput = SummaryModuleSortInput()
+        val weekly = scoreSummaryModule(SummaryModuleId.WEEKLY_LOAD, emptyInput) // span 1
+        val semester = scoreSummaryModule(SummaryModuleId.SEMESTER_COURSES, emptyInput) // span 2
+        val upcoming = scoreSummaryModule(SummaryModuleId.UPCOMING_EXAMS, emptyInput) // span 2
+        val completed = scoreSummaryModule(SummaryModuleId.COMPLETED_EXAMS, emptyInput) // span 2
+        val experiment = scoreSummaryModule(SummaryModuleId.EXPERIMENT_CLASSES, emptyInput) // span 1
+        val notices = scoreSummaryModule(SummaryModuleId.UNREAD_NOTICES, emptyInput) // span 1
+
+        // Tablet (4 cols): 1 small (1/4) + 1 large (1/2) share one row
+        val tabletMixed = packBentoRows(listOf(weekly, semester), columns = 4)
+        assertEquals(1, tabletMixed.size)
+        assertEquals(listOf(SummaryModuleId.WEEKLY_LOAD to 1, SummaryModuleId.SEMESTER_COURSES to 2), tabletMixed[0].map { it.module.id to it.span })
+
+        // Tablet (4 cols): single large card keeps span 2 (1/2 width)
+        val tabletSingleLarge = packBentoRows(listOf(semester), columns = 4)
+        assertEquals(1, tabletSingleLarge.size)
+        assertEquals(listOf(SummaryModuleId.SEMESTER_COURSES to 2), tabletSingleLarge[0].map { it.module.id to it.span })
+
+        // Tablet (4 cols): mixed packing fills 4-col rows without unnecessary gaps
+        val tabletFull = packBentoRows(listOf(notices, completed, upcoming, experiment, weekly, semester), columns = 4)
+        assertEquals(3, tabletFull.size)
+        assertEquals(
+            listOf(SummaryModuleId.UNREAD_NOTICES to 1, SummaryModuleId.COMPLETED_EXAMS to 2, SummaryModuleId.EXPERIMENT_CLASSES to 1),
+            tabletFull[0].map { it.module.id to it.span },
+        )
+        assertEquals(
+            listOf(SummaryModuleId.UPCOMING_EXAMS to 2, SummaryModuleId.WEEKLY_LOAD to 1),
+            tabletFull[1].map { it.module.id to it.span },
+        )
+        assertEquals(
+            listOf(SummaryModuleId.SEMESTER_COURSES to 2),
+            tabletFull[2].map { it.module.id to it.span },
+        )
+
+        // Phone (2 cols): small + large split into 2 rows, two smalls pair together across a large card
+        val phoneMixed = packBentoRows(listOf(weekly, semester, experiment), columns = 2)
+        assertEquals(2, phoneMixed.size)
+        assertEquals(listOf(SummaryModuleId.WEEKLY_LOAD to 1, SummaryModuleId.EXPERIMENT_CLASSES to 1), phoneMixed[0].map { it.module.id to it.span })
+        assertEquals(listOf(SummaryModuleId.SEMESTER_COURSES to 2), phoneMixed[1].map { it.module.id to it.span })
+    }
+
     // ==================== 4. formatUpcomingExamCountdown all boundaries ====================
 
     @Test
@@ -903,5 +947,58 @@ class SummaryLogicTest {
         assertEquals(2, state.termMeta.daysToNextHoliday)
         assertFalse(state.isHolidayMode)
         assertNull(state.holidayMessage)
+    }
+
+    @Test
+    fun summarizeSemesterCoursesSortsByDegreeThenCreditsDescThenNameAsc() {
+        val nonDegreeHighCredit = makeCourse(1L, "毕业设计", credits = 8.0f, isDegree = false)
+        val degreeLowCredit = makeCourse(2L, "线性代数", credits = 3.0f, isDegree = true)
+        val degreeTieB = makeCourse(3L, "高等数学B", credits = 4.0f, isDegree = true)
+        val degreeTieA = makeCourse(4L, "高等数学A", credits = 4.0f, isDegree = true)
+        val degreeHighest = makeCourse(5L, "大学物理", credits = 5.0f, isDegree = true)
+
+        val summary = summarizeSemesterCourses(
+            listOf(
+                nonDegreeHighCredit,
+                degreeLowCredit,
+                degreeTieB,
+                degreeTieA,
+                degreeHighest,
+            ),
+        )
+        assertEquals(5, summary.totalCount)
+        assertEquals(24.0, summary.totalCredits, 0.001)
+        assertEquals(4, summary.degreeCourseCount)
+        assertEquals(
+            listOf("大学物理", "高等数学A"),
+            summary.previewCourses.map { it.name },
+        )
+
+        // When only tied-credit courses exist, lexicographical order decides both preview items
+        val tieSummary = summarizeSemesterCourses(
+            listOf(
+                nonDegreeHighCredit,
+                degreeTieB,
+                degreeTieA,
+            ),
+        )
+        assertEquals(
+            listOf("高等数学A", "高等数学B"),
+            tieSummary.previewCourses.map { it.name },
+        )
+
+        // When no degree courses exist, sort by credits desc then name asc
+        val nonDegreeSummary = summarizeSemesterCourses(
+            listOf(
+                makeCourse(10L, "体育B", credits = 2.0f, isDegree = false),
+                makeCourse(11L, "体育A", credits = 2.0f, isDegree = false),
+                makeCourse(12L, "选修课", credits = 1.0f, isDegree = false),
+            ),
+        )
+        assertEquals(0, nonDegreeSummary.degreeCourseCount)
+        assertEquals(
+            listOf("体育A", "体育B"),
+            nonDegreeSummary.previewCourses.map { it.name },
+        )
     }
 }

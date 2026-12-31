@@ -491,13 +491,17 @@ sealed interface SummarySideEffect {
     data class Toast(val type: SnackBarType, val message: String) : SummarySideEffect
 }
 
+private val semesterCourseComparator = compareByDescending<CourseEntity> { it.isDegreeRequired }
+    .thenByDescending { it.credits }
+    .thenBy { it.name }
+
 fun summarizeSemesterCourses(courses: List<CourseEntity>): SemesterCoursesSummary {
-    val degreeCourses = courses.filter { it.isDegreeRequired }
-    val preview = (degreeCourses + courses.filterNot { it.isDegreeRequired }).take(2)
+    val degreeCourseCount = courses.count { it.isDegreeRequired }
+    val preview = courses.sortedWith(semesterCourseComparator).take(2)
     return SemesterCoursesSummary(
         totalCount = courses.size,
         totalCredits = courses.sumOf { it.credits.toDouble() },
-        degreeCourseCount = degreeCourses.size,
+        degreeCourseCount = degreeCourseCount,
         previewCourses = preview,
     )
 }
