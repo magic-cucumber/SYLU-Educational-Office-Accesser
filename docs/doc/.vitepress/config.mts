@@ -63,7 +63,8 @@ export default defineConfig({
         items: [
           { text: '欢迎', link: '/welcome' },
           { text: '安装', link: '/install' },
-          { text: '登录', link: '/login' }
+          { text: '登录', link: '/login' },
+          { text: '首页概要', link: '/summary' }
         ]
       },
       {
