@@ -16,24 +16,27 @@ import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.ExperimentalTime
 
-internal class TestEOAClient : EOAClient {
+@OptIn(ExperimentalTime::class)
+private fun testCalendar(): SchoolCalender {
+    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val monday = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
+    val start = monday.plus(7, DateTimeUnit.WEEK)
+    val end = monday.plus(14, DateTimeUnit.WEEK)
+    return SchoolCalender(
+        start = start,
+        end = end,
+        holidays = listOf(start.plus(1, DateTimeUnit.WEEK)),
+    )
+}
+
+internal class TestEOAClient(
+    private val defaultCalendar: SchoolCalender = testCalendar(),
+) : EOAClient {
     override val urlConfig: EOAClientUrlConfig = EOAClientUrlConfig.Default
     private val timeZone = TimeZone.currentSystemDefault()
-
-    @OptIn(ExperimentalTime::class)
-    val today = Clock.System.now().toLocalDateTime(timeZone).date
-    val todayWeekMonday = today.minus(today.dayOfWeek.ordinal, DateTimeUnit.DAY)
-
-    val mills = 1.seconds
-
-    private val defaultYear = "${today.year}"
+    private val mills = 1.seconds
+    private val defaultYear = defaultCalendar.start.year.toString()
     private val defaultSemester = "1"
-
-    private val defaultCalendar = SchoolCalender(
-        start = todayWeekMonday.minus(7, DateTimeUnit.WEEK),
-        end = todayWeekMonday.plus(7, DateTimeUnit.WEEK),
-        holidays = listOf(todayWeekMonday)
-    )
 
     private val dayPeriods: Map<Int, Pair<LocalTime, LocalTime>> = mapOf(
         1 to (LocalTime.parse("08:00") to LocalTime.parse("08:45")),
@@ -50,11 +53,21 @@ internal class TestEOAClient : EOAClient {
         12 to (LocalTime.parse("20:25") to LocalTime.parse("21:10")),
     )
 
-    private val examTimeSlots: List<Pair<LocalTime, LocalTime>> = listOf(
-        LocalTime.parse("09:00") to LocalTime.parse("11:00"),
-        LocalTime.parse("13:30") to LocalTime.parse("15:30"),
-        LocalTime.parse("16:00") to LocalTime.parse("18:00"),
+    // 调课仍以节次为基准，偏移量单位为分钟。
+    private data class Schedule(
+        val periods: IntRange,
+        val startOffset: Int = 0,
+        val endOffset: Int = 0,
     )
+
+    private fun LocalDate.period(period: Int) = atTime(dayPeriods.getValue(period).first)
+
+    private fun Schedule.on(date: LocalDate): Pair<LocalDateTime, LocalDateTime> {
+        fun LocalTime.shift(minutes: Int) = LocalTime.fromSecondOfDay(toSecondOfDay() + minutes * 60)
+        val start = dayPeriods.getValue(periods.first).first.shift(startOffset)
+        val end = dayPeriods.getValue(periods.last).second.shift(endOffset)
+        return date.atTime(start) to date.atTime(end)
+    }
 
     private data class CourseTemplate(
         val id: String,
@@ -113,7 +126,7 @@ internal class TestEOAClient : EOAClient {
 
     override suspend fun getAllAvailableTerms(): TermResult {
         delay(mills)
-        val pickers = (today.year downTo (today.year - 20)).map {
+        val pickers = (defaultCalendar.start.year downTo (defaultCalendar.start.year - 20)).map {
             TermPicker(
                 yearName = "$it-${it + 1}" to "$it",
                 yearCode = "1" to "1"
@@ -129,7 +142,7 @@ internal class TestEOAClient : EOAClient {
         delay(mills)
         return listOf(
             ExamItem(
-                year = "2024",
+                year = defaultYear,
                 semester = "1",
                 courseID = "CS001",
                 detailsID = "CS001_001",
@@ -143,10 +156,10 @@ internal class TestEOAClient : EOAClient {
                 completionCode = "1",
                 _degreeProgram = "是",
                 recommender = "丰川定治",
-                submitTime = today.minus(DatePeriod(days = 30)).atTime(0, 0)
+                submitTime = defaultCalendar.end.period(8)
             ),
             ExamItem(
-                year = "2024",
+                year = defaultYear,
                 semester = "1",
                 courseID = "CS002",
                 detailsID = "CS002_001",
@@ -160,10 +173,10 @@ internal class TestEOAClient : EOAClient {
                 completionCode = "1",
                 _degreeProgram = "是",
                 recommender = "丰川定治",
-                submitTime = today.minus(DatePeriod(days = 25)).atTime(0, 0)
+                submitTime = defaultCalendar.end.period(9)
             ),
             ExamItem(
-                year = "2024",
+                year = defaultYear,
                 semester = "1",
                 courseID = "CS003",
                 detailsID = "CS003_001",
@@ -177,10 +190,10 @@ internal class TestEOAClient : EOAClient {
                 completionCode = "1",
                 _degreeProgram = "是",
                 recommender = "丰川定治",
-                submitTime = today.minus(DatePeriod(days = 20)).atTime(0, 0)
+                submitTime = defaultCalendar.end.period(10)
             ),
             ExamItem(
-                year = "2024",
+                year = defaultYear,
                 semester = "1",
                 courseID = "CS004",
                 detailsID = "CS004_001",
@@ -194,11 +207,11 @@ internal class TestEOAClient : EOAClient {
                 completionCode = "1",
                 _degreeProgram = "否",
                 recommender = "丰川定治",
-                submitTime = today.minus(DatePeriod(days = 15)).atTime(0, 0)
+                submitTime = defaultCalendar.end.period(11)
             ),
             ExamItem(
-                year = "2023",
-                semester = "2",
+                year = defaultYear,
+                semester = "1",
                 courseID = "CS005",
                 detailsID = "CS005_001",
                 name = "数据结构",
@@ -211,7 +224,7 @@ internal class TestEOAClient : EOAClient {
                 completionCode = "16",
                 _degreeProgram = "是",
                 recommender = "丰川定治",
-                submitTime = today.minus(DatePeriod(days = 10)).atTime(0, 0)
+                submitTime = defaultCalendar.end.period(12)
             )
         )
     }
@@ -232,20 +245,6 @@ internal class TestEOAClient : EOAClient {
             return defaultExamNotifications
         }
         return generateExamNotifications(year = year, semester = semester)
-    }
-
-    private sealed interface Schedule {
-        data class Fixed(
-            val periods: IntRange,
-        ) : Schedule
-
-        /**
-         * 临时调课、讲座、实验等不遵循标准节次的课程。
-         */
-        data class Floating(
-            val startTime: LocalTime,
-            val endTime: LocalTime,
-        ) : Schedule
     }
 
     override suspend fun getExamExportSink(
@@ -285,11 +284,6 @@ internal class TestEOAClient : EOAClient {
 
     override suspend fun getDayPeriod(): Map<Int, Pair<LocalTime, LocalTime>> = dayPeriods
 
-    private fun getTimeByLessonNumber(
-        lessonNumber: Int,
-    ): Pair<LocalTime, LocalTime> =
-        dayPeriods[lessonNumber] ?: error("No such lesson: $lessonNumber")
-
     private fun buildCourseTemplates(): List<CourseTemplate> = listOf(
         /*
          * 星期一
@@ -314,7 +308,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 1,
             weeks = 1..8,
-            schedule = Schedule.Fixed(1..2),
+            schedule = Schedule(1..2),
         ),
         CourseTemplate(
             id = "T0000001",
@@ -327,7 +321,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 1,
             weeks = 9..16,
-            schedule = Schedule.Fixed(1..2),
+            schedule = Schedule(1..2),
         ),
         CourseTemplate(
             id = "T0000002",
@@ -340,7 +334,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 1,
             weeks = 1..16,
-            schedule = Schedule.Fixed(3..4),
+            schedule = Schedule(3..4),
         ),
         CourseTemplate(
             id = "T0000003",
@@ -353,7 +347,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 1,
             weeks = 1..16,
-            schedule = Schedule.Fixed(6..7),
+            schedule = Schedule(6..7),
         ),
 
         // 隔周讲座，故意使用非标准节次。
@@ -368,10 +362,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 1,
             weeks = 2..15,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("16:10"),
-                endTime = LocalTime.parse("17:30"),
-            ),
+            schedule = Schedule(8..9, 25, 5),
         ),
 
         /*
@@ -397,7 +388,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 2,
             weeks = 1..16,
-            schedule = Schedule.Fixed(2..3),
+            schedule = Schedule(2..3),
         ),
 
         // 与程序设计末尾产生一点真实的调课冲突。
@@ -412,10 +403,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 2,
             weeks = 4..12,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("10:30"),
-                endTime = LocalTime.parse("11:50"),
-            ),
+            schedule = Schedule(3..4, 30, 10),
         ),
 
         CourseTemplate(
@@ -429,7 +417,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 2,
             weeks = 1..16,
-            schedule = Schedule.Fixed(5..6),
+            schedule = Schedule(5..6),
         ),
         CourseTemplate(
             id = "T0000008",
@@ -442,7 +430,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 2,
             weeks = 1..14,
-            schedule = Schedule.Fixed(8..9),
+            schedule = Schedule(8..9),
         ),
 
         /*
@@ -470,7 +458,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 3,
             weeks = 1..16,
-            schedule = Schedule.Fixed(1..2),
+            schedule = Schedule(1..2),
         ),
 
         // 从上午后段延续到下午第一节，制造更明显的时间错落。
@@ -485,7 +473,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 3,
             weeks = 1..16,
-            schedule = Schedule.Fixed(4..5),
+            schedule = Schedule(4..5),
         ),
 
         CourseTemplate(
@@ -499,10 +487,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 3,
             weeks = 3..12,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("14:50"),
-                endTime = LocalTime.parse("16:10"),
-            ),
+            schedule = Schedule(7..8, endOffset = -20),
         ),
 
         CourseTemplate(
@@ -516,7 +501,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 3,
             weeks = 1..16,
-            schedule = Schedule.Fixed(11..12),
+            schedule = Schedule(11..12),
         ),
 
         /*
@@ -544,7 +529,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 4,
             weeks = 1..16,
-            schedule = Schedule.Fixed(1..3),
+            schedule = Schedule(1..3),
         ),
 
         // 体育课时间通常比普通理论课更自由。
@@ -559,10 +544,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 4,
             weeks = 1..16,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("10:30"),
-                endTime = LocalTime.parse("11:50"),
-            ),
+            schedule = Schedule(3..4, 30, 10),
         ),
 
         CourseTemplate(
@@ -576,7 +558,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 4,
             weeks = 1..12,
-            schedule = Schedule.Fixed(6..8),
+            schedule = Schedule(6..8),
         ),
 
         CourseTemplate(
@@ -590,10 +572,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = false,
             dayOfWeek = 4,
             weeks = 6..14,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("17:00"),
-                endTime = LocalTime.parse("18:10"),
-            ),
+            schedule = Schedule(9..10, 20, -10),
         ),
 
         /*
@@ -619,7 +598,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 5,
             weeks = 1..16,
-            schedule = Schedule.Fixed(2..3),
+            schedule = Schedule(2..3),
         ),
 
         // 午前到午后的错落。
@@ -634,7 +613,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 5,
             weeks = 1..16,
-            schedule = Schedule.Fixed(4..5),
+            schedule = Schedule(4..5),
         ),
 
         CourseTemplate(
@@ -648,7 +627,7 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 5,
             weeks = 1..16,
-            schedule = Schedule.Fixed(7..8),
+            schedule = Schedule(7..8),
         ),
 
         CourseTemplate(
@@ -662,31 +641,19 @@ internal class TestEOAClient : EOAClient {
             isDegreeProgram = true,
             dayOfWeek = 5,
             weeks = 5..16,
-            schedule = Schedule.Floating(
-                startTime = LocalTime.parse("17:20"),
-                endTime = LocalTime.parse("18:35"),
-            ),
+            schedule = Schedule(10..10, -15, 15),
         ),
     )
 
-    private fun generateClassTables(firstDay: LocalDate): List<ClassTable> =
-        courseTemplates.flatMap { template ->
-            template.weeks.map { weekNumber ->
+    private fun generateClassTables(firstDay: LocalDate): List<ClassTable> {
+        val lastDay = firstDay.plus(defaultCalendar.start.daysUntil(defaultCalendar.end), DateTimeUnit.DAY)
+        return courseTemplates.flatMap { template ->
+            template.weeks.mapNotNull { weekNumber ->
                 val date = firstDay
                     .plus(weekNumber - 1, DateTimeUnit.WEEK)
                     .plus(template.dayOfWeek - 1, DateTimeUnit.DAY)
-
-                val (startTime, endTime) =
-                    when (val schedule = template.schedule) {
-                        is Schedule.Fixed -> {
-                            getTimeByLessonNumber(schedule.periods.first).first to
-                                    getTimeByLessonNumber(schedule.periods.last).second
-                        }
-
-                        is Schedule.Floating -> {
-                            schedule.startTime to schedule.endTime
-                        }
-                    }
+                if (date > lastDay) return@mapNotNull null
+                val (startTime, endTime) = template.schedule.on(date)
 
                 ClassTable(
                     id = template.id,
@@ -696,11 +663,12 @@ internal class TestEOAClient : EOAClient {
                     score = template.score,
                     classType = template.classType,
                     isDegreeProgram = template.isDegreeProgram,
-                    startTime = date.atTime(startTime),
-                    endTime = date.atTime(endTime),
+                    startTime = startTime,
+                    endTime = endTime,
                 )
             }
         }
+    }
 
     @OptIn(ExperimentalTime::class)
     private fun generateExamNotifications(
@@ -711,43 +679,49 @@ internal class TestEOAClient : EOAClient {
         val semesterLabel = if (semester == "2") "二" else "一"
         val examName = "${year}-${nextYear}学年第${semesterLabel}学期期末考试"
 
-        return courseTemplates
-            .filter { it.classType == "考试" }
-            .distinctBy { it.id }
-            .mapIndexed { index, course ->
-                val examDate = today.plus(DatePeriod(days = index + 1))
-                val (slotStart, slotEnd) = examTimeSlots[index % examTimeSlots.size]
-                val seq = (index + 1).toString().padStart(2, '0')
-                ExamNotification(
-                    id = "统一-${examName}-${course.name}-${course.id}-${seq}",
-                    year = year,
-                    semester = semester,
-                    courseId = course.id,
-                    name = course.name,
-                    examName = examName,
-                    college = course.college,
-                    credit = course.score,
-                    room = course.room,
-                    isRetake = false,
-                    startTime = examDate.atTime(slotStart).toInstant(timeZone),
-                    endTime = examDate.atTime(slotEnd).toInstant(timeZone),
-                )
-            }
+        val courses = courseTemplates.filter { it.classType == "考试" }.distinctBy { it.id }
+        val sessions = listOf(Schedule(1..2), Schedule(5..6), Schedule(9..10))
+        // 从校历末日倒推考试日，跳过周末和假期。
+        val examDays = generateSequence(defaultCalendar.end) { it.minus(1, DateTimeUnit.DAY) }
+            .takeWhile { it >= defaultCalendar.start }
+            .filter { it.dayOfWeek.ordinal < 5 && it !in defaultCalendar.holidays }
+            .take((courses.size + sessions.size - 1) / sessions.size)
+            .toList().asReversed()
+
+        return courses.take(examDays.size * sessions.size).mapIndexed { index, course ->
+            val date = examDays[index / sessions.size]
+            val (start, end) = sessions[index % sessions.size].on(date)
+            val seq = (index + 1).toString().padStart(2, '0')
+            ExamNotification(
+                id = "统一-${examName}-${course.name}-${course.id}-${seq}",
+                year = year,
+                semester = semester,
+                courseId = course.id,
+                name = course.name,
+                examName = examName,
+                college = course.college,
+                credit = course.score,
+                room = course.room,
+                isRetake = false,
+                startTime = start.toInstant(timeZone),
+                endTime = end.toInstant(timeZone),
+            )
+        }
     }
 
     override suspend fun getGPAScores(): List<GPAScoreSummary> {
         delay(mills)
         return listOf(
             GPAScoreSummary(
-                name = "2024学年第一学期",
+                name = "${defaultYear}学年第一学期",
                 score = 3.45
             ),
             GPAScoreSummary(
-                name = "2023学年第二学期",
+                name = "${defaultCalendar.start.year - 1}学年第二学期",
                 score = 3.12
             ),
             GPAScoreSummary(
-                name = "2023学年第一学期",
+                name = "${defaultCalendar.start.year - 1}学年第一学期",
                 score = 3.78
             )
         )
@@ -756,7 +730,7 @@ internal class TestEOAClient : EOAClient {
     override suspend fun getGPAScoreList(summary: GPAScoreSummary): List<GPAScore> {
         delay(mills)
         return when (summary.name) {
-            "2024学年第一学期" -> listOf(
+            "${defaultYear}学年第一学期" -> listOf(
                 GPAScore(name = "人工智能：无尽的前沿", score = "2.0"),
                 GPAScore(name = "大语言模型及AIGC基础导论", score = "1.5"),
                 GPAScore(name = "迈向共生、共享、共创的人工智能时代——DeepSeek大模型原理、技术与应用", score = "1.0"),
@@ -764,7 +738,7 @@ internal class TestEOAClient : EOAClient {
                 GPAScore(name = "新科技革命解放人脑", score = "0.5")
             )
 
-            "2023学年第二学期" -> listOf(
+            "${defaultCalendar.start.year - 1}学年第二学期" -> listOf(
                 GPAScore(name = "科技革命与大国兴衰", score = "2.0"),
                 GPAScore(name = "新一轮科技革命的发展趋势与未来展望", score = "1.5"),
                 GPAScore(name = "科技革命与国家命运", score = "1.0"),
@@ -772,7 +746,7 @@ internal class TestEOAClient : EOAClient {
                 GPAScore(name = "新科技革命与产业变革", score = "0.5")
             )
 
-            "2023学年第一学期" -> listOf(
+            "${defaultCalendar.start.year - 1}学年第一学期" -> listOf(
                 GPAScore(name = "赋能无处不在的3D智能：多粒度算法与硬件的协同", score = "2.0"),
                 GPAScore(name = "极端天气与突发事件对交通运行影响分析", score = "1.5"),
                 GPAScore(name = "怀疑立场与革命性科技突破：来自超越知识理论的启示", score = "1.0"),
@@ -784,19 +758,30 @@ internal class TestEOAClient : EOAClient {
         }
     }
 
+    @OptIn(ExperimentalTime::class)
     override suspend fun getNotice(hasRead: Boolean): List<SystemNotice> {
         delay(mills)
+        val end = defaultCalendar.end
+        val announcement = end.minus(2, DateTimeUnit.WEEK).coerceAtLeast(defaultCalendar.start)
+        val holiday = end.minus(1, DateTimeUnit.WEEK).coerceAtLeast(defaultCalendar.start)
+        val selection = end.minus(3, DateTimeUnit.DAY).coerceAtLeast(defaultCalendar.start)
+        val nextTerm = end.plus(5, DateTimeUnit.WEEK)
+        val examRange = defaultExamNotifications.firstOrNull()?.let { first ->
+            val from = first.startTime.toLocalDateTime(timeZone).date
+            val to = defaultExamNotifications.last().startTime.toLocalDateTime(timeZone).date
+            "$from 至 $to"
+        } ?: "待定"
         return if (hasRead) {
             listOf(
                 SystemNotice(
-                    createTime = today.minus(DatePeriod(days = 7)).atTime(0, 0),
-                    title = "2024学年第一学期期末考试安排通知",
+                    createTime = announcement.period(1),
+                    title = "${defaultYear}学年第一学期期末考试安排通知",
                     content = """
                         各位同学：
 
-                        2024学年第一学期期末考试将于2024年1月15日-1月25日举行，具体安排如下：
+                        ${defaultYear}学年第一学期期末考试将于${examRange}举行，具体安排如下：
 
-                        1. 考试时间：2024年1月15日-1月25日
+                        1. 考试时间：${examRange}
                         2. 考试地点：详见各科目考试安排
                         3. 注意事项：
                            - 请携带学生证和身份证参加考试
@@ -806,27 +791,27 @@ internal class TestEOAClient : EOAClient {
                         祝各位同学考试顺利！
 
                         教务处
-                        2024年1月8日
+                        $announcement
                     """.trimIndent(),
                     id = "1",
                 ),
                 SystemNotice(
-                    createTime = today.minus(DatePeriod(days = 5)).atTime(0, 0),
+                    createTime = holiday.period(3),
                     title = "关于寒假放假时间安排的通知",
                     content = """
                         各位同学：
 
                         根据学校安排，现将寒假放假时间通知如下：
 
-                        1. 放假时间：2024年1月26日-2024年2月25日
-                        2. 开学时间：2024年2月26日
+                        1. 放假时间：${end.plus(1, DateTimeUnit.DAY)} 至 ${nextTerm.minus(1, DateTimeUnit.DAY)}
+                        2. 开学时间：$nextTerm
                         3. 注意事项：
                            - 离校前请做好宿舍安全检查
                            - 假期注意人身安全
                            - 按时返校报到
 
                         学生处
-                        2024年1月1日
+                        $holiday
                     """.trimIndent(),
                     id = "4",
                 )
@@ -834,14 +819,14 @@ internal class TestEOAClient : EOAClient {
         } else {
             listOf(
                 SystemNotice(
-                    createTime = today.minus(DatePeriod(days = 3)).atTime(0, 0),
-                    title = "关于2024学年第二学期选课的通知",
+                    createTime = selection.period(5),
+                    title = "关于${defaultYear}学年第二学期选课的通知",
                     content = """
                         各位同学：
 
-                        2024学年第二学期选课工作即将开始，请注意以下事项：
+                        ${defaultYear}学年第二学期选课工作即将开始，请注意以下事项：
 
-                        1. 选课时间：2024年2月20日-2024年2月28日
+                        1. 选课时间：${selection.plus(1, DateTimeUnit.DAY)} 至 $end
                         2. 选课方式：登录教务系统进行在线选课
                         3. 注意事项：
                            - 请根据培养方案合理选择课程
@@ -849,19 +834,19 @@ internal class TestEOAClient : EOAClient {
                            - 选课结束后不得随意退课
 
                         教务处
-                        2024年2月19日
+                        $selection
                     """.trimIndent(),
                     id = "2",
                 ),
                 SystemNotice(
-                    createTime = today.minus(DatePeriod(days = 1)).atTime(0, 0),
-                    title = "关于开展2024年春季学期体检的通知",
+                    createTime = end.period(7),
+                    title = "关于开展${nextTerm.year}年春季学期体检的通知",
                     content = """
                         各位同学：
 
                         为保障学生身体健康，学校将组织开展春季学期体检，具体安排如下：
 
-                        1. 体检时间：2024年3月1日-3月15日
+                        1. 体检时间：$nextTerm 至 ${nextTerm.plus(2, DateTimeUnit.WEEK)}
                         2. 体检地点：校医院
                         3. 体检项目：常规体检项目
                         4. 注意事项：
@@ -870,7 +855,7 @@ internal class TestEOAClient : EOAClient {
                            - 请携带学生证
 
                         校医院
-                        2024年2月17日
+                        $end
                     """.trimIndent(),
                     id = "3",
                 )
