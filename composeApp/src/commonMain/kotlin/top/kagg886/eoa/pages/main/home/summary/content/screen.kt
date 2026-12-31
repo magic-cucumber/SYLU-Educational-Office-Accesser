@@ -1,74 +1,66 @@
 package top.kagg886.eoa.pages.main.home.summary.content
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionScope.ResizeMode.Companion.RemeasureToBounds
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.More
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
+import androidx.compose.material.icons.filled.AccountBox
+import androidx.compose.material.icons.filled.Mail
+import androidx.compose.material3.Badge
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.eygraber.compose.placeholder.PlaceholderHighlight
-import com.eygraber.compose.placeholder.material3.placeholder
-import com.eygraber.compose.placeholder.material3.shimmer
-import kotlinx.datetime.LocalTime
-import kotlinx.datetime.format
 import kotlinx.serialization.Serializable
 import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.config.AppInitializeMMKV
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
-import top.kagg886.backend.database.dao.CourseExtendEntity
 import top.kagg886.eoa.LocalNavController
 import top.kagg886.eoa.LocalNavigationSuiteType
+import top.kagg886.eoa.LocalSnackBarHost
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.reveal.ContainerArrow
 import top.kagg886.eoa.component.reveal.RevealContainer
 import top.kagg886.eoa.component.reveal.revealableAutoMeasured
-import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
+import top.kagg886.eoa.pages.main.MainRoute
 import top.kagg886.eoa.pages.main.home.EOAHomeModule
 import top.kagg886.eoa.pages.main.home.HomeScreen
 import top.kagg886.eoa.pages.main.home.course.conflict.CourseConflictRoute
-import top.kagg886.eoa.pages.main.home.course.detail.CourseDetailRoute
-import top.kagg886.eoa.pages.main.home.course.detail.sharedBoundsKey
-import top.kagg886.eoa.pages.main.home.summary.TodayClass
-import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeModel
+import top.kagg886.eoa.pages.main.home.course.export_calender.CourseExportCalenderRoute
+import top.kagg886.eoa.pages.main.home.course.export_ics.CourseExportIcsRoute
+import top.kagg886.eoa.pages.main.home.course.manage.list.CourseManageListRoute
+import top.kagg886.eoa.pages.main.home.exam.detail.ExamDetailRoute
+import top.kagg886.eoa.pages.main.home.exam.statistic.ExamStatisticRoute
+import top.kagg886.eoa.pages.main.home.summary.content.components.RankedSummaryModule
+import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryBentoGrid
+import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryBentoGridPlaceholder
+import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryKpiCarousel
+import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryKpiCarouselPlaceholder
+import top.kagg886.eoa.pages.main.home.summary.content.components.SummaryQuickActions
+import top.kagg886.eoa.pages.main.home.summary.exam.SummaryUpcomingExamRoute
+import top.kagg886.eoa.pages.main.home.summary.extend.SummaryExperimentRoute
 import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeRoute
-import top.kagg886.eoa.pages.main.home.summary.notice.SystemNoticeState
-import top.kagg886.eoa.pages.main.mainViewModelOrNull
+import top.kagg886.eoa.pages.main.home.summary.today.SummaryTodayRemainingRoute
+import top.kagg886.eoa.pages.main.home.summary.tomorrow.SummaryTomorrowCourseRoute
+import top.kagg886.eoa.pages.main.home.target
 import top.kagg886.eoa.pages.main.settings.SettingsRoute
-import top.kagg886.eoa.pages.rootViewModel
+import top.kagg886.eoa.pages.main.settings.sync.SyncSettingsRoute
+import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.isNavigationBar
 import top.kagg886.eoa.util.longshot.miuiLongShotSupport
-import top.kagg886.eoa.util.shared.LocalAnimatedContentScope
-import top.kagg886.eoa.util.shared.OverlayClip
 import top.kagg886.eoa.util.shared.applyIf
-import top.kagg886.eoa.util.shared.rememberSharedContentState
-import top.kagg886.eoa.util.shared.shareBoundsComposed
-import top.kagg886.eoa.util.shared.shareElementComposed
-import top.kagg886.util.toFixed
+import top.kagg886.eoa.util.showSnackBar
 
 @Serializable
 data object SummaryContentRoute
@@ -76,13 +68,17 @@ data object SummaryContentRoute
 @Composable
 fun SummaryContentScreen() {
     val currentClient by AppLoginPropertiesMMKV.clientIdFlow.collectAsState()
+    val isGraduateClient = currentClient == GRADUATE_CLIENT_ID
+
     RevealContainer(
-        steps = if (currentClient == "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") 2 else 3,
-        field = AppInitializeMMKV::tutorialSummary
+        steps = if (isGraduateClient) 2 else 3,
+        field = AppInitializeMMKV::tutorialSummary,
     ) {
         val nav = LocalNavController.current
+        val snack = LocalSnackBarHost.current
+        val suiteType = LocalNavigationSuiteType.current
 
-        val suiteArrow = when (LocalNavigationSuiteType.current) {
+        val suiteArrow = when (suiteType) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top
@@ -90,7 +86,7 @@ fun SummaryContentScreen() {
             else -> ContainerArrow.End
         }
 
-        val fabArrow = when (LocalNavigationSuiteType.current) {
+        val fabArrow = when (suiteType) {
             NavigationSuiteType.ShortNavigationBarCompact,
             NavigationSuiteType.ShortNavigationBarMedium,
             NavigationSuiteType.NavigationBar -> ContainerArrow.Top
@@ -98,36 +94,108 @@ fun SummaryContentScreen() {
             else -> ContainerArrow.Bottom
         }
 
+        val model = summaryViewModelOrNull() ?: return@RevealContainer
+        val state by model.collectAsState()
 
-        val mainViewModel = mainViewModelOrNull() ?: return@RevealContainer
-        val syncState by mainViewModel.collectAsState()
-        val rootModel = rootViewModel()
-        val rootState by rootModel.collectAsState()
-        val showExperimentClass by rootState.showExperimentClass.collectAsState()
-        val model = viewModel<SummaryModel>(key = "summary-${syncState.toViewModelKey()}") {
-            SummaryModel(syncState, mainViewModel.database, rootState.showHolidayCourse)
-        }
+        model.collectSideEffect { effect ->
+            when (effect) {
+                is SummarySideEffect.NavigateToOverlay -> {
+                    val overlayRoute: Any = when (effect.target) {
+                        SummaryOverlayTarget.UPCOMING_EXAMS -> SummaryUpcomingExamRoute
+                        SummaryOverlayTarget.TODAY_REMAINING -> SummaryTodayRemainingRoute
+                        SummaryOverlayTarget.TOMORROW_COURSES -> SummaryTomorrowCourseRoute
+                        SummaryOverlayTarget.EXPERIMENT_CLASSES -> SummaryExperimentRoute
+                        SummaryOverlayTarget.SYSTEM_NOTICE -> SystemNoticeRoute
+                    }
+                    nav.navigate(overlayRoute) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
 
-        val noticeModel =
-            viewModel<SystemNoticeModel>(key = "notice-${syncState.toViewModelKey()}") {
-                SystemNoticeModel(syncState, mainViewModel.database)
-            }
+                is SummarySideEffect.NavigateToModule -> {
+                    if (effect.module != EOAHomeModule.SUMMARY) {
+                        nav.navigate(effect.module.target) {
+                            popUpTo(MainRoute)
+                            launchSingleTop = true
+                        }
+                    }
+                }
 
-        model.collectSideEffect {
-            when (it) {
                 is SummarySideEffect.NavigateToCourseInfo -> {
-                    nav.navigate(it.route)
+                    nav.navigate(effect.route) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
                 }
 
                 is SummarySideEffect.NavigateToConflictInfo -> {
-                    nav.navigate(CourseConflictRoute(it.startTime, it.endTime))
+                    nav.navigate(CourseConflictRoute(effect.startTime, effect.endTime)) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                is SummarySideEffect.NavigateToExamDetail -> {
+                    nav.navigate(ExamDetailRoute(effect.examId)) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                is SummarySideEffect.NavigateToExamStatistic -> {
+                    nav.navigate(ExamStatisticRoute(year = effect.year, term = effect.term)) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                SummarySideEffect.NavigateToCourseManage -> {
+                    nav.navigate(CourseManageListRoute) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                SummarySideEffect.NavigateToExportIcs -> {
+                    nav.navigate(CourseExportIcsRoute) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                SummarySideEffect.NavigateToExportCalendar -> {
+                    nav.navigate(CourseExportCalenderRoute) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                SummarySideEffect.NavigateToSyncSettings -> {
+                    nav.navigate(SyncSettingsRoute) {
+                        popUpTo<SummaryContentRoute> { inclusive = false }
+                        launchSingleTop = true
+                    }
+                }
+
+                is SummarySideEffect.Toast -> {
+                    snack.showSnackBar(
+                        type = effect.type,
+                        title = when (effect.type) {
+                            SnackBarType.Success -> "成功"
+                            SnackBarType.Warning -> "警告"
+                            SnackBarType.Error -> "错误"
+                            SnackBarType.Info -> "信息"
+                        },
+                        description = effect.message,
+                    )
                 }
             }
         }
-        val state by model.collectAsState()
-        val noticeState by noticeModel.collectAsState()
 
-        val homeFabModifier = Modifier.applyIf(currentClient != "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") {
+        val unreadNoticeCount = (state as? SummaryState.Success)?.unreadNoticeCount ?: 0
+
+        val homeFabModifier = Modifier.applyIf(!isGraduateClient) {
             revealableAutoMeasured(2, fabArrow) {
                 Text("点这里查看学校通知，重要消息会集中放在这里。")
             }
@@ -143,7 +211,6 @@ fun SummaryContentScreen() {
                     Text("概要")
                 }
                 menu {
-                    val nav = LocalNavController.current
                     IconButton(
                         onClick = {
                             nav.navigate(SettingsRoute)
@@ -152,22 +219,18 @@ fun SummaryContentScreen() {
                             Text("这里可以打开设置，修改账号、同步和显示相关选项。")
                         },
                     ) {
-                        Icon(Icons.Default.AccountBox, contentDescription = "返回")
+                        Icon(Icons.Default.AccountBox, contentDescription = "设置")
                     }
                 }
                 navigationModifier(homeNavigationModifier)
 
-                if (currentClient != "top.kagg886.sylu_eoa.api.graduate.EOAGraduateClientProvider") {
+                if (!isGraduateClient) {
                     fab(
                         badge = {
-                            when (val state = noticeState) {
-                                is SystemNoticeState.Success if (state.notices.count { !it.isRead } != 0) -> {
-                                    Badge(containerColor = MaterialTheme.colorScheme.error) {
-                                        Text("${state.notices.count { !it.isRead }}")
-                                    }
+                            if (unreadNoticeCount > 0) {
+                                Badge(containerColor = MaterialTheme.colorScheme.error) {
+                                    Text("$unreadNoticeCount")
                                 }
-
-                                else -> Unit
                             }
                         },
                         modifier = homeFabModifier,
@@ -175,46 +238,41 @@ fun SummaryContentScreen() {
                         text { Text("通知") }
                         icon { Icon(Icons.Default.Mail, "mail") }
                         onClick {
-                            nav.navigate(SystemNoticeRoute)
+                            model.openOverlay(SummaryOverlayTarget.SYSTEM_NOTICE)
                         }
                     }
                 }
             },
         ) {
-            SummaryContentV2(
+            SummaryDashboardContent(
                 state = state,
-                showExperimentClass = showExperimentClass,
-                onCourseItemClicked = { model.redirectToCourse(it) }
+                onModuleClick = { model.onModuleClicked(it) },
+                onExamDetailClick = { model.redirectToExamDetail(it) },
+                onExamCourseClick = { model.redirectToExamCourse(it) },
+                onQuickAction = { model.redirectToQuickAction(it) },
             )
         }
     }
 }
 
 @Composable
-private fun SummaryContentV2(
+private fun SummaryDashboardContent(
     state: SummaryState,
-    showExperimentClass: Boolean,
-    onCourseItemClicked: (TodayClass) -> Unit = {}
+    onModuleClick: (RankedSummaryModule) -> Unit,
+    onExamDetailClick: (Long) -> Unit,
+    onExamCourseClick: (Long) -> Unit,
+    onQuickAction: (SummaryQuickAction) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val suiteType = LocalNavigationSuiteType.current
-        val expandedContent = !suiteType.isNavigationBar && maxWidth >= 720.dp
-        val horizontalContentPadding = if (expandedContent) 32.dp else 16.dp
-        val contentPadding = if (expandedContent) {
-            PaddingValues(
-                start = horizontalContentPadding,
-                top = 20.dp,
-                end = horizontalContentPadding,
-                bottom = 24.dp
-            )
-        } else {
-            PaddingValues(
-                start = horizontalContentPadding,
-                top = 12.dp,
-                end = horizontalContentPadding,
-                bottom = 24.dp
-            )
-        }
+        val isExpanded = !suiteType.isNavigationBar && maxWidth >= 720.dp
+        val horizontalContentPadding = if (isExpanded) 32.dp else 16.dp
+        val contentPadding = PaddingValues(
+            start = horizontalContentPadding,
+            top = if (isExpanded) 16.dp else 8.dp,
+            end = horizontalContentPadding,
+            bottom = 24.dp,
+        )
 
         val lazyListState = rememberLazyListState()
 
@@ -222,17 +280,10 @@ private fun SummaryContentV2(
             state = lazyListState,
             verticalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = contentPadding,
-            modifier = Modifier.fillMaxSize().miuiLongShotSupport(lazyListState)
+            modifier = Modifier.fillMaxSize().miuiLongShotSupport(lazyListState),
         ) {
-            item {
-                TodayOverviewHeader(
-                    state = state,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-
             when (state) {
-                is SummaryState.Failed -> item {
+                is SummaryState.Failed -> item(key = "failed") {
                     ErrorPage(
                         title = {
                             Text("数据同步失败")
@@ -244,749 +295,55 @@ private fun SummaryContentV2(
                     )
                 }
 
-                is SummaryState.FailedButSuccess -> item {
-                    ErrorPage(
-                        modifier = Modifier.fillMaxWidth().fillParentMaxHeight(0.72f),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = "Info",
-                                modifier = Modifier.size(80.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = "提示",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        message = {
-                            Text(
-                                text = state.msg,
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    )
-                }
-
-                is SummaryState.Loading -> {
-                    items(3) {
-                        CourseItem(
-                            null,
-                            onCourseItemClicked = onCourseItemClicked
-                        )
+                SummaryState.Loading -> {
+                    item(key = "kpi-carousel-placeholder") {
+                        SummaryKpiCarouselPlaceholder(modifier = Modifier.fillMaxWidth())
+                    }
+                    item(key = "bento-grid-placeholder") {
+                        SummaryBentoGridPlaceholder(modifier = Modifier.fillMaxWidth())
                     }
                 }
 
                 is SummaryState.Success -> {
-                    if (expandedContent) {
-                        item {
-                            ExpandedSummaryDashboard(
+                    if (state.carouselModules.isNotEmpty()) {
+                        item(key = "kpi-carousel") {
+                            SummaryKpiCarousel(
+                                items = state.carouselModules,
+                                inProgressCourse = state.inProgressCourse,
+                                onItemClick = onModuleClick,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    }
+
+                    if (state.bentoModules.isNotEmpty()) {
+                        item(key = "bento-grid") {
+                            SummaryBentoGrid(
                                 state = state,
-                                showExperimentClass = showExperimentClass,
-                                onCourseItemClicked = onCourseItemClicked,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                        return@LazyColumn
-                    }
-
-                    if (showExperimentClass && state.extendClass.isNotEmpty()) {
-                        item {
-                            ExperimentSection(
-                                extendClasses = state.extendClass,
-                                compact = true,
-                                modifier = Modifier.fillMaxWidth()
+                                isExpanded = isExpanded,
+                                onModuleClick = onModuleClick,
+                                onExamDetailClick = onExamDetailClick,
+                                onExamCourseClick = onExamCourseClick,
+                                modifier = Modifier.fillMaxWidth(),
                             )
                         }
                     }
 
-                    if (state.plan.isEmpty()) {
-                        item {
-                            TodayEmptyCard(
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-                    } else {
-                        items(state.plan) { course ->
-                            CourseItem(
-                                course = course,
-                                onCourseItemClicked = onCourseItemClicked
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayOverviewHeader(
-    state: SummaryState,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surface
-    ) {
-        OverviewMetricRow(
-            state = state,
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-private fun OverviewMetricRow(
-    state: SummaryState,
-    modifier: Modifier = Modifier
-) {
-    val showPlaceHolder = state is SummaryState.Loading
-    val week = when (state) {
-        is SummaryState.Success -> "${state.weekNumber}"
-        else -> "--"
-    }
-    val courses = when (state) {
-        is SummaryState.Success -> "${state.plan.size}"
-        else -> "--"
-    }
-    val progress = when (state) {
-        is SummaryState.Success -> "${(state.progress * 100).toFixed(1)}%"
-        else -> "--"
-    }
-
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        OverviewMetric(
-            title = "教学周",
-            value = week,
-            showPlaceHolder = showPlaceHolder,
-            modifier = Modifier.weight(1f)
-        )
-        OverviewMetric(
-            title = "今日课程",
-            value = courses,
-            showPlaceHolder = showPlaceHolder,
-            modifier = Modifier.weight(1f)
-        )
-        OverviewMetric(
-            title = "学期进度",
-            value = progress,
-            showPlaceHolder = showPlaceHolder,
-            progressFraction = when (state) {
-                is SummaryState.Success -> state.progress.coerceIn(0f, 1f)
-                else -> null
-            },
-            modifier = Modifier.weight(1f)
-        )
-    }
-}
-
-@Composable
-private fun OverviewMetric(
-    title: String,
-    value: String,
-    showPlaceHolder: Boolean,
-    progressFraction: Float? = null,
-    modifier: Modifier = Modifier
-) {
-    val shape = RoundedCornerShape(8.dp)
-    val containerColor = MaterialTheme.colorScheme.surfaceVariant
-    val contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val progressColor = MaterialTheme.colorScheme.primary
-    val progressContentColor = MaterialTheme.colorScheme.onPrimary
-
-    Surface(
-        modifier = modifier.heightIn(min = 72.dp),
-        shape = shape,
-        color = containerColor,
-        contentColor = contentColor
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier.fillMaxWidth().clipToBounds()
-        ) {
-            val metricWidth = maxWidth
-
-            OverviewMetricContent(
-                title = title,
-                value = value,
-                showPlaceHolder = showPlaceHolder,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            progressFraction?.let { fraction ->
-                val progressWidth = metricWidth * fraction
-                Box(
-                    modifier = Modifier.matchParentSize()
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxHeight()
-                            .width(progressWidth)
-                            .background(progressColor)
-                    )
-                    CompositionLocalProvider(LocalContentColor provides progressContentColor) {
-                        ClippedOverviewMetricContent(
-                            title = title,
-                            value = value,
-                            showPlaceHolder = showPlaceHolder,
-                            fullWidth = metricWidth,
-                            clippedWidth = progressWidth,
-                            modifier = Modifier.fillMaxHeight()
+                    item(key = "quick-actions") {
+                        SummaryQuickActions(
+                            isGraduateClient = state.isGraduateClient,
+                            onCourseManage = { onQuickAction(SummaryQuickAction.COURSE_MANAGE) },
+                            onExportIcs = { onQuickAction(SummaryQuickAction.EXPORT_ICS) },
+                            onExportCalendar = { onQuickAction(SummaryQuickAction.EXPORT_CALENDAR) },
+                            onExamStatistic = { onQuickAction(SummaryQuickAction.EXAM_STATISTIC) },
+                            onNavigateSecondClass = { onQuickAction(SummaryQuickAction.SECOND_CLASS) },
+                            onNavigateFitness = { onQuickAction(SummaryQuickAction.FITNESS) },
+                            onNavigateLinks = { onQuickAction(SummaryQuickAction.LINKS) },
+                            onSyncSettings = { onQuickAction(SummaryQuickAction.SYNC_SETTINGS) },
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClippedOverviewMetricContent(
-    title: String,
-    value: String,
-    showPlaceHolder: Boolean,
-    fullWidth: Dp,
-    clippedWidth: Dp,
-    modifier: Modifier = Modifier
-) {
-    Layout(
-        content = {
-            OverviewMetricContent(
-                title = title,
-                value = value,
-                showPlaceHolder = showPlaceHolder
-            )
-        },
-        modifier = modifier.width(clippedWidth).clipToBounds()
-    ) { measurables, constraints ->
-        val contentWidth = fullWidth.roundToPx()
-        val visibleWidth = clippedWidth.roundToPx()
-        val placeable = measurables.first().measure(
-            constraints.copy(
-                minWidth = contentWidth,
-                maxWidth = contentWidth
-            )
-        )
-
-        layout(
-            width = visibleWidth.coerceIn(constraints.minWidth, constraints.maxWidth),
-            height = placeable.height.coerceIn(constraints.minHeight, constraints.maxHeight)
-        ) {
-            placeable.placeRelative(0, 0)
-        }
-    }
-}
-
-@Composable
-private fun OverviewMetricContent(
-    title: String,
-    value: String,
-    showPlaceHolder: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.placeholder(
-                visible = showPlaceHolder,
-                highlight = PlaceholderHighlight.shimmer()
-            )
-        )
-    }
-}
-
-@Composable
-private fun ExpandedSummaryDashboard(
-    state: SummaryState.Success,
-    showExperimentClass: Boolean,
-    onCourseItemClicked: (TodayClass) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val showExperimentSection = showExperimentClass && state.extendClass.isNotEmpty()
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        verticalAlignment = Alignment.Top
-    ) {
-        Column(
-            modifier = if (showExperimentSection) Modifier.weight(1.65f) else Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            if (state.plan.isEmpty()) {
-                TodayEmptyCard(Modifier.fillMaxWidth())
-            } else {
-                state.plan.forEach { course ->
-                    CourseItem(
-                        course = course,
-                        onCourseItemClicked = onCourseItemClicked
-                    )
-                }
-            }
-        }
-
-        if (showExperimentSection) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ExperimentSection(
-                    extendClasses = state.extendClass,
-                    compact = false,
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun TodayEmptyCard(
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.heightIn(min = 160.dp),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.EventAvailable,
-                contentDescription = "今天没有课程",
-                modifier = Modifier.size(40.dp),
-                tint = MaterialTheme.colorScheme.primary
-            )
-            Text(
-                text = "今天没有课程",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "吃饭，睡觉，打游戏。",
-                style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-private fun ExperimentSection(
-    extendClasses: List<CourseExtendEntity>,
-    compact: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (compact) {
-            LazyRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(extendClasses) { extendClass ->
-                    ExperimentClassItem(
-                        extendClass = extendClass,
-                        modifier = Modifier.width(220.dp)
-                    )
-                }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                extendClasses.forEach { extendClass ->
-                    ExperimentClassItem(
-                        extendClass = extendClass,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ExperimentClassItem(
-    extendClass: CourseExtendEntity,
-    modifier: Modifier = Modifier
-) {
-    ElevatedCard(
-        modifier = modifier,
-        shape = RoundedCornerShape(8.dp),
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = RoundedCornerShape(8.dp),
-                    color = MaterialTheme.colorScheme.secondary,
-                    contentColor = MaterialTheme.colorScheme.onSecondary
-                ) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Science,
-                            contentDescription = "实验课",
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Text(
-                        text = extendClass.name,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = extendClass.teacherName,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.82f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun CourseItem(
-    course: TodayClass?,
-    modifier: Modifier = Modifier,
-    onCourseItemClicked: (TodayClass) -> Unit,
-) {
-    val showPlaceHolder = course == null
-    val startTime =
-        course?.date?.first?.time?.format(LocalTime.Format { hour(); chars(":"); minute() }) ?: ""
-    val endTime =
-        course?.date?.second?.time?.format(LocalTime.Format { hour(); chars(":"); minute() }) ?: ""
-
-    val courseName = when (course) {
-        is TodayClass.Conflict -> "冲突课程 (${course.data.size}门)"
-        is TodayClass.Single -> course.name
-        null -> "课程名称"
-    }
-    val cardShape = RoundedCornerShape(8.dp)
-    val route = (course as? TodayClass.Single)?.let {
-        CourseDetailRoute(
-            recordId = it.recordId,
-            source = "summary",
-            startTime = it.date.first,
-            endTime = it.date.second,
-        )
-    }
-    val sharedBoundsKey = route?.sharedBoundsKey
-
-    val cardModifier = modifier
-        .fillMaxWidth()
-        .applyIf(sharedBoundsKey) { key ->
-            shareBoundsComposed(
-                sharedContentState = rememberSharedContentState(
-                    key = key
-                ),
-                animatedVisibilityScope = LocalAnimatedContentScope.current,
-                resizeMode = RemeasureToBounds,
-                clipInOverlayDuringTransition = OverlayClip(cardShape)
-            )
-        }
-        .clip(cardShape)
-
-    ElevatedCard(
-        onClick = { course?.let { onCourseItemClicked(it) } },
-        enabled = course != null,
-        modifier = cardModifier,
-        shape = cardShape,
-        colors = CardDefaults.elevatedCardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            val progress = course?.progress?.collectAsState(null)?.value
-            progress?.let { progress ->
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(4.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primaryContainer
-                )
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                CourseTimeBlock(
-                    startTime = startTime,
-                    endTime = endTime,
-                    showPlaceHolder = showPlaceHolder
-                )
-
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = courseName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.placeholder(
-                            visible = showPlaceHolder,
-                            highlight = PlaceholderHighlight.shimmer()
-                        ).applyIf(course is TodayClass.Single) {
-                            shareElementComposed(
-                                sharedContentState = rememberSharedContentState(
-                                    key = "summary-course-name-to-detail-${(course as TodayClass.Single).recordId}"
-                                ),
-                                animatedVisibilityScope = LocalAnimatedContentScope.current
-                            )
-                        }
-                    )
-
-                    when (course) {
-                        is TodayClass.Single -> {
-                            InfoLine(
-                                icon = Icons.Default.Place,
-                                text = course.location,
-                                contentDescription = "上课地点",
-                                showPlaceHolder = showPlaceHolder
-                            )
-                            InfoLine(
-                                icon = Icons.Default.Person,
-                                text = course.teacher,
-                                contentDescription = "授课教师",
-                                showPlaceHolder = showPlaceHolder
-                            )
-                        }
-
-                        is TodayClass.Conflict -> {
-
-                            when (course.data.size) {
-                                2 -> {
-                                    for (i in course.data) {
-                                        InfoLine(
-                                            icon = Icons.Default.CalendarToday,
-                                            text = i.name,
-                                            contentDescription = "课程名称",
-                                            showPlaceHolder = showPlaceHolder
-                                        )
-                                    }
-                                }
-
-                                else -> {
-                                    InfoLine(
-                                        icon = Icons.Default.CalendarToday,
-                                        text = course.data.first().name,
-                                        contentDescription = "课程名称",
-                                        showPlaceHolder = showPlaceHolder
-                                    )
-
-                                    InfoLine(
-                                        icon = Icons.AutoMirrored.Filled.More,
-                                        text = "+ ${course.data.size - 2}", //正好为3个时，为 前面的2个 + 更多的占位符
-                                        contentDescription = "更多",
-                                        showPlaceHolder = showPlaceHolder
-                                    )
-                                }
-                            }
-                        }
-
-                        null -> {
-                            InfoLine(
-                                icon = Icons.Default.Person,
-                                text = "",
-                                contentDescription = "授课教师",
-                                showPlaceHolder = showPlaceHolder
-                            )
-                            InfoLine(
-                                icon = Icons.Default.Person,
-                                text = "",
-                                contentDescription = "授课教师",
-                                showPlaceHolder = showPlaceHolder
-                            )
-                        }
-                    }
-
-                    if (showPlaceHolder) {
-                        Surface(
-                            modifier = Modifier.size(width = 128.dp, height = 24.dp).placeholder(
-                                visible = true,
-                                highlight = PlaceholderHighlight.shimmer()
-                            ),
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant,
-                            content = {}
-                        )
-                    } else {
-                        CourseBadges(course)
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CourseTimeBlock(
-    startTime: String,
-    endTime: String,
-    showPlaceHolder: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        modifier = modifier.width(72.dp).heightIn(min = 72.dp).placeholder(
-            visible = showPlaceHolder,
-            highlight = PlaceholderHighlight.shimmer()
-        ),
-        shape = RoundedCornerShape(8.dp),
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-    ) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = startTime,
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1
-            )
-            HorizontalDivider(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
-                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.28f)
-            )
-            Text(
-                text = endTime,
-                style = MaterialTheme.typography.labelMedium,
-                maxLines = 1
-            )
-        }
-    }
-}
-
-@Composable
-private fun InfoLine(
-    icon: ImageVector,
-    text: String,
-    contentDescription: String,
-    showPlaceHolder: Boolean,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier.size(16.dp)
-        )
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.placeholder(
-                visible = showPlaceHolder,
-                highlight = PlaceholderHighlight.shimmer()
-            )
-        )
-    }
-}
-
-@Composable
-private fun CourseBadges(course: TodayClass?) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (course?.progress != null) {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary
-            ) {
-                Text(
-                    text = "进行中",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-        }
-
-        if ((course as? TodayClass.Single)?.isDegreeProgram == true) {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.secondary,
-                contentColor = MaterialTheme.colorScheme.onSecondary
-            ) {
-                Text(
-                    text = "学位",
-                    style = MaterialTheme.typography.labelSmall
-                )
-            }
-        }
-
-        if ((course as? TodayClass.Single)?.isExamine == true) {
-            Badge(
-                containerColor = MaterialTheme.colorScheme.tertiary,
-                contentColor = MaterialTheme.colorScheme.onTertiary
-            ) {
-                Text(
-                    text = "考试",
-                    style = MaterialTheme.typography.labelSmall
-                )
             }
         }
     }

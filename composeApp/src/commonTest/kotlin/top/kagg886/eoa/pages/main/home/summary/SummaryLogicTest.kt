@@ -707,7 +707,7 @@ class SummaryLogicTest {
         assertEquals(LocalDateTime(2026, 12, 30, 8, 55) to LocalDateTime(2026, 12, 30, 9, 40), seg1.date)
         assertEquals(3, seg1.data.size)
         assertNotNull(seg1.progress)
-        assertEquals(0.5f, seg1.progress!!, 0.001f)
+        assertEquals(0.5f, seg1.progress, 0.001f)
         assertEquals("数据结构 等3门", formatCourseFocusTitle(seg1))
 
         val seg2 = timeline[2] as TodayClass.Single
