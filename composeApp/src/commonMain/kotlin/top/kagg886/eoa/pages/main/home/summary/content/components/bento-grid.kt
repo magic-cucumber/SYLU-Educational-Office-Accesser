@@ -331,15 +331,10 @@ private fun InProgressBentoCard(
         ).sharedBoundsKey
     }
     val badges = highlight?.badges ?: module.badges
-    val location = (highlight?.course as? TodayClass.Single)?.location?.takeIf { it.isNotBlank() }
     val remainingText = if (highlight == null) module.metricText else buildString {
         append("距下课 ")
         append(highlight.remainingMinutesToEnd)
         append(" 分钟")
-        if (location != null) {
-            append(" · ")
-            append(location)
-        }
     }
 
     BentoCardSurface(
