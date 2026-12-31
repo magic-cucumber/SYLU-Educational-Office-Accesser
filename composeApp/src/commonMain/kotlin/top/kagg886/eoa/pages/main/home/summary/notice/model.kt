@@ -1,9 +1,14 @@
 package top.kagg886.eoa.pages.main.home.summary.notice
 
 import androidx.compose.runtime.snapshots.SnapshotStateSet
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import top.kagg886.eoa.util.BaseViewModel
 import top.kagg886.eoa.util.intent
-import kotlinx.coroutines.delay
 import org.orbitmvi.orbit.syntax.Syntax
 import org.orbitmvi.orbit.annotation.OrbitExperimental
 import top.kagg886.backend.config.AppLoginPropertiesMMKV
@@ -19,74 +24,101 @@ class SystemNoticeModel(
     database: AppDatabase
 ) : BaseViewModel<SystemNoticeState, SystemNoticeSideEffect>(name = "SystemNoticeModel", initial = SystemNoticeState.Loading) {
     private val noticeDao = database.noticeDao()
+    private val includeAllFlow = MutableStateFlow(false)
+    private var observeJob: Job? = null
 
     override suspend fun Syntax<SystemNoticeState, SystemNoticeSideEffect>.init() {
-            if (syncState is MainRouteViewState.SyncFailed) {
-                // 非首次同步则展示脏数据
-                if (syncState.haveDirtyData) {
-                    setDataUnsafe()
-                    return
-                }
-                // 否则提示同步失败
-                reduce {
-                    SystemNoticeState.Failed(syncState.message, false)
-                }
+        if (syncState is MainRouteViewState.SyncFailed) {
+            // 非首次同步则展示脏数据
+            if (syncState.haveDirtyData) {
+                observeNotices()
                 return
             }
-
-            // 正在同步则展示加载中
-            if (syncState is MainRouteViewState.SyncProcess) {
-                // 如果有脏数据则展示
-                if (syncState.haveDirtyData) {
-                    setDataUnsafe()
-                    return
-                }
-                // 否则展示加载中
-                reduce {
-                    SystemNoticeState.Loading
-                }
-                    return
+            // 否则提示同步失败
+            reduce {
+                SystemNoticeState.Failed(syncState.message, false)
             }
-
-            // 同步成功则展示数据
-            if (syncState is MainRouteViewState.SyncSuccess) {
-                setDataUnsafe()
-                return
-            }
-
-            // 空状态时直接设置数据
-            if (syncState is MainRouteViewState.Empty) {
-                setDataUnsafe()
-                return
-            }
+            return
         }
 
-    private fun setDataUnsafe(includeAll: Boolean = false) = intent {
-        noticeDao.allFlow(includeAll).collect { notices ->
-            if (notices.isEmpty()) {
-                reduce {
-                    SystemNoticeState.FailedButSuccess(
-                        msg = "暂无系统通知",
-                        includeAll = includeAll
-                    )
-                }
-                return@collect
+        // 正在同步则展示加载中
+        if (syncState is MainRouteViewState.SyncProcess) {
+            // 如果有脏数据则展示
+            if (syncState.haveDirtyData) {
+                observeNotices()
+                return
             }
-
+            // 否则展示加载中
             reduce {
-                SystemNoticeState.Success(
-                    notices = notices,
-                    expandableNotices = SnapshotStateSet(),
-                    includeAll = includeAll
-                )
+                SystemNoticeState.Loading
             }
+            return
+        }
+
+        // 同步成功则展示数据
+        if (syncState is MainRouteViewState.SyncSuccess) {
+            observeNotices()
+            return
+        }
+
+        // 空状态时直接设置数据
+        if (syncState is MainRouteViewState.Empty) {
+            observeNotices()
+            return
+        }
+    }
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun observeNotices() {
+        observeJob?.cancel()
+        observeJob = intent("notice-observe") {
+            includeAllFlow
+                .flatMapLatest { includeAll ->
+                    noticeDao.allFlow(includeAll).map { includeAll to it }
+                }
+                .collect { (includeAll, notices) ->
+                    if (notices.isEmpty()) {
+                        reduce {
+                            SystemNoticeState.FailedButSuccess(
+                                msg = "暂无系统通知",
+                                includeAll = includeAll
+                            )
+                        }
+                        return@collect
+                    }
+
+                    reduce {
+                        val prevExpandedIds = (state as? SystemNoticeState.Success)
+                            ?.expandableNotices
+                            ?.mapTo(mutableSetOf()) { it.id }
+                            .orEmpty()
+                        val preservedExpanded = SnapshotStateSet<SystemNoticeEntity>().apply {
+                            notices.filter { it.id in prevExpandedIds }.forEach { add(it) }
+                        }
+                        SystemNoticeState.Success(
+                            notices = notices,
+                            expandableNotices = preservedExpanded,
+                            includeAll = includeAll
+                        )
+                    }
+                }
         }
     }
 
     @OptIn(OrbitExperimental::class)
     fun toggleIncludeAll() = intent("notice-toggle-include-all") {
         runOn<SystemNoticeState.HaveIncludeAllSettings> {
-            setDataUnsafe(includeAll = !state.includeAll)
+            val next = !state.includeAll
+            if (state is SystemNoticeState.Failed) {
+                reduce {
+                    (state as? SystemNoticeState.Failed)?.copy(includeAll = next) ?: state
+                }
+            } else {
+                includeAllFlow.value = next
+                if (observeJob?.isActive != true) {
+                    observeNotices()
+                }
+            }
         }
     }
 

@@ -16,12 +16,14 @@ interface BottomSheetPageScaffoldScope {
     /** Makes this layout match the part of the sheet that is currently visible. */
     fun Modifier.matchContent(): Modifier
     fun close(): Unit
+    fun dismiss(): Unit
 }
 
 internal class BottomSheetPageScaffoldScopeImpl(
     private val minimumContentHeight: Int,
     private val visibleContentHeight: () -> Int,
-    private val onClose: () -> Unit
+    private val onClose: () -> Unit,
+    private val onDismiss: () -> Unit
 ) : BottomSheetPageScaffoldScope {
     override fun Modifier.matchContent(): Modifier = layout { measurable, constraints ->
         val height = visibleContentHeight()
@@ -39,4 +41,6 @@ internal class BottomSheetPageScaffoldScopeImpl(
     }
 
     override fun close() = onClose()
+
+    override fun dismiss() = onDismiss()
 }

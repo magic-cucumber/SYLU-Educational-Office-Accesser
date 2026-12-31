@@ -161,12 +161,12 @@ class CoursePageViewModel(
                                         if (active.size == 1) {
                                             active.single().copy(
                                                 date = start to end,
-                                                progress = MutableStateFlow(progress),
+                                                progress = progress,
                                             )
                                         } else {
                                             TodayClass.Conflict(
                                                 date = start to end,
-                                                progress = MutableStateFlow(progress),
+                                                progress = progress,
                                                 data = active.toList(),
                                             )
                                         }

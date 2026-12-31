@@ -1,6 +1,7 @@
 package top.kagg886.backend.database.dao
 
 import androidx.room3.*
+import kotlinx.coroutines.flow.Flow
 
 /**
  * ================================================
@@ -31,6 +32,9 @@ interface CourseExtendDao {
 
     @Query("SELECT * FROM courses_extend WHERE (:weekNumber IS NULL OR weekNumber = :weekNumber)")
     suspend fun all(weekNumber: Int? = null): List<CourseExtendEntity>
+
+    @Query("SELECT * FROM courses_extend WHERE (:weekNumber IS NULL OR weekNumber = :weekNumber)")
+    fun allFlow(weekNumber: Int? = null): Flow<List<CourseExtendEntity>>
 
     @Query("SELECT COUNT(*) FROM courses_extend WHERE (:weekNumber IS NULL OR weekNumber = :weekNumber)")
     suspend fun count(weekNumber: Int? = null): Int

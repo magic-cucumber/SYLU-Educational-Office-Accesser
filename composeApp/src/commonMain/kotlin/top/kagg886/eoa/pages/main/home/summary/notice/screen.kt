@@ -5,7 +5,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Schedule
@@ -16,12 +15,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.dokar.sonner.ToasterState
+import com.dokar.sonner.rememberToasterState
 import com.eygraber.compose.placeholder.PlaceholderHighlight
 import com.eygraber.compose.placeholder.material3.placeholder
 import com.eygraber.compose.placeholder.material3.shimmer
@@ -31,13 +31,11 @@ import org.orbitmvi.orbit.compose.collectAsState
 import org.orbitmvi.orbit.compose.collectSideEffect
 import top.kagg886.backend.database.dao.SystemNoticeEntity
 import top.kagg886.eoa.LocalNavController
-import top.kagg886.eoa.LocalSnackBarHost
-import top.kagg886.eoa.component.BackIconButton
 import top.kagg886.eoa.component.ErrorPage
 import top.kagg886.eoa.component.ExpandableText
-import top.kagg886.eoa.component.bottomsheet.BottomSheetPageScaffold
 import top.kagg886.eoa.pages.login.LoginRoute
 import top.kagg886.eoa.pages.main.MainRouteViewState.Empty.toViewModelKey
+import top.kagg886.eoa.pages.main.home.summary.components.AdaptiveOverlayPageScaffold
 import top.kagg886.eoa.pages.main.mainViewModelOrNull
 import top.kagg886.eoa.util.SnackBarType
 import top.kagg886.eoa.util.showSnackBar
@@ -55,11 +53,11 @@ fun SystemNoticeScreen() {
     }
     val nav = LocalNavController.current
 
-    val snack = LocalSnackBarHost.current
+    val overlaySnack = rememberToasterState()
     model.collectSideEffect {
         when (it) {
             is SystemNoticeSideEffect.Toast -> {
-                snack.showSnackBar(
+                overlaySnack.showSnackBar(
                     type = it.type,
                     title = when (it.type) {
                         SnackBarType.Success -> "成功"
@@ -86,125 +84,109 @@ fun SystemNoticeScreen() {
 
     SystemNoticeContent(
         state = state,
+        snack = overlaySnack,
         onMarkAsRead = { notice -> model.markAsRead(notice) },
         onExpandChange = { data, result -> model.toggleExpand(data, result) },
         onToggleIncludeAllClicked = { model.toggleIncludeAll() }
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SystemNoticeContent(
     state: SystemNoticeState,
+    snack: ToasterState,
     onMarkAsRead: (SystemNoticeEntity) -> Unit,
     onExpandChange: (SystemNoticeEntity, Boolean) -> Unit,
     onToggleIncludeAllClicked: () -> Unit
 ) {
-    BottomSheetPageScaffold(maxExpandedHeight = LocalWindowInfo.current.containerDpSize.height * 0.8f) {
-        Column(
-            modifier = Modifier.fillMaxWidth()
-                .matchContent()
-        ) {
-            TopAppBar(
-                windowInsets = WindowInsets(),
-                title = { Text("系统通知") },
-                navigationIcon = {
-                    BackIconButton(
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Close,
-                                contentDescription = "Close"
-                            )
-                        },
-                        onBackPressed = {
-                            this@BottomSheetPageScaffold.close()
-                        }
+    AdaptiveOverlayPageScaffold(
+        title = { Text("系统通知") },
+        snack = snack,
+        actions = {
+            if (state is SystemNoticeState.HaveIncludeAllSettings && state !is SystemNoticeState.Failed) {
+                TextButton(onClick = onToggleIncludeAllClicked) {
+                    Text(
+                        text = if (state.includeAll) "仅未读" else "全部",
+                        style = MaterialTheme.typography.labelLarge
                     )
-                },
-                actions = {
-                    if (state is SystemNoticeState.HaveIncludeAllSettings) {
-                        TextButton(onClick = onToggleIncludeAllClicked) {
-                            Text(
-                                text = if (state.includeAll) "仅未读" else "全部",
-                                style = MaterialTheme.typography.labelLarge
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+                }
+            }
+        }
+    ) {
+        when (state) {
+            is SystemNoticeState.Failed -> {
+                ErrorPage(
+                    title = { Text("数据同步失败") },
+                    message = { Text(state.msg) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 24.dp)
                 )
-            )
+            }
 
-            when (state) {
-                is SystemNoticeState.Failed -> {
-                    ErrorPage(
-                        title = { Text("数据同步失败") },
-                        message = { Text(state.msg) },
-                        modifier = Modifier.fillMaxWidth().weight(1f)
-                    )
-                }
+            is SystemNoticeState.FailedButSuccess -> {
+                ErrorPage(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(horizontal = 24.dp),
+                    icon = {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = "Info",
+                            modifier = Modifier.size(80.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    title = {
+                        Text(
+                            text = "提示",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
+                    message = {
+                        Text(
+                            text = state.msg,
+                            style = MaterialTheme.typography.bodyLarge,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+                )
+            }
 
-                is SystemNoticeState.FailedButSuccess -> {
-                    ErrorPage(
-                        modifier = Modifier.fillMaxWidth().weight(1f),
-                        icon = {
-                            Icon(
-                                imageVector = Icons.Default.Info,
-                                contentDescription = "Info",
-                                modifier = Modifier.size(80.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                        },
-                        title = {
-                            Text(
-                                text = "提示",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        message = {
-                            Text(
-                                text = state.msg,
-                                style = MaterialTheme.typography.bodyLarge,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    )
-                }
+            else -> {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentPadding = PaddingValues(vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
+                ) {
+                    val notices = when (state) {
+                        is SystemNoticeState.Success -> state.notices
+                        else -> List(3) { null }
+                    }
 
-                else -> {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f),
-                        contentPadding = PaddingValues(vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(0.dp)
-                    ) {
-                        val notices = when (state) {
-                            is SystemNoticeState.Success -> state.notices
-                            else -> List(3) { null }
-                        }
-
-                        items(notices) { notice ->
-                            NoticeItem(
-                                notice = notice,
-                                isContentExpanded = (state as? SystemNoticeState.Success)?.expandableNotices?.contains(
-                                    notice
-                                ) ?: false,
-                                onMarkAsRead = { notice?.let { onMarkAsRead(it) } },
-                                onExpandChange = { result ->
-                                    notice?.let {
-                                        onExpandChange(
-                                            it,
-                                            result
-                                        )
-                                    }
-                                },
-                            )
-                            if (notice !== notices.lastOrNull()) {
-                                HorizontalDivider()
-                            }
+                    items(notices) { notice ->
+                        NoticeItem(
+                            notice = notice,
+                            isContentExpanded = (state as? SystemNoticeState.Success)?.expandableNotices?.contains(
+                                notice
+                            ) ?: false,
+                            onMarkAsRead = { notice?.let { onMarkAsRead(it) } },
+                            onExpandChange = { result ->
+                                notice?.let {
+                                    onExpandChange(
+                                        it,
+                                        result
+                                    )
+                                }
+                            },
+                        )
+                        if (notice !== notices.lastOrNull()) {
+                            HorizontalDivider()
                         }
                     }
                 }
@@ -228,7 +210,7 @@ private fun NoticeItem(
     ListItem(
         modifier = Modifier.fillMaxWidth(),
         colors = ListItemDefaults.colors(
-            containerColor = BottomSheetDefaults.ContainerColor
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         leadingContent = {
             Box(

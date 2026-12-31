@@ -1,6 +1,7 @@
 package top.kagg886.backend.database.dao
 
 import androidx.room3.*
+import kotlinx.coroutines.flow.Flow
 import kotlinx.datetime.LocalDateTime
 import top.kagg886.backend.database.converters.ExamConverter
 import top.kagg886.backend.database.converters.TimeConverter
@@ -54,6 +55,20 @@ interface ExamDao {
         yearCode:String? = null,
         xqmCode:String? = null
     ): List<ExamEntity>
+
+    @Query(
+        """
+            SELECT * FROM exams
+            WHERE
+                (:yearCode IS NULL OR year = :yearCode) AND
+                (:xqmCode IS NULL OR semester = :xqmCode)
+            ORDER BY submitTime DESC
+        """
+    )
+    fun allFlow(
+        yearCode: String? = null,
+        xqmCode: String? = null,
+    ): Flow<List<ExamEntity>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(item: ExamEntity)

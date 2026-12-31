@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -77,8 +78,12 @@ fun DrawerSheetPageScaffold(
     modifier: Modifier = Modifier,
     snack: ToasterState = rememberToasterState(),
     direction: DrawerSheetPopupDirection = DrawerSheetPopupDirection.LEFT,
+    maxWidth: Dp = MaximumDrawerWidth,
     content: @Composable DrawerSheetPageScaffoldScope.() -> Unit = {}
 ) {
+    require(maxWidth == Dp.Unspecified || maxWidth >= MinimumDrawerWidth) {
+        "maxWidth must be Dp.Unspecified or at least $MinimumDrawerWidth."
+    }
     Box(Modifier.fillMaxSize()) {
         val dialogHostState = LocalDialogHostState.current
         val navigation = LocalNavController.current
@@ -258,7 +263,7 @@ fun DrawerSheetPageScaffold(
                 val drawerScope = remember { DrawerSheetPageScaffoldScopeImpl(onClose) }
                 Surface(
                     modifier = modifier
-                        .widthIn(min = MinimumDrawerWidth, max = MaximumDrawerWidth)
+                        .widthIn(min = MinimumDrawerWidth, max = maxWidth)
                         .fillMaxHeight()
                         .offset {
                             IntOffset(

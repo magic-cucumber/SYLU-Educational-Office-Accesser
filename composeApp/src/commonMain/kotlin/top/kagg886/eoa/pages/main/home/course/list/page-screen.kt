@@ -715,7 +715,7 @@ private fun CourseCalendarCard(
             defaultElevation = 1.dp
         )
     ) {
-        val progress = course.progress.collectAsState(null).value
+        val progress = course.progress
 
         progress?.let {
             LinearProgressIndicator(

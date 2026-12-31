@@ -21,6 +21,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.compose.currentBackStackEntryAsState
 import com.dokar.sonner.ToasterState
 import com.dokar.sonner.rememberToasterState
 import kotlinx.coroutines.Job
@@ -72,6 +75,11 @@ fun BottomSheetPageScaffold(
     Box(Modifier.fillMaxSize()) {
         val dialogHostState = LocalDialogHostState.current
         val navigation = LocalNavController.current
+        val owner = LocalLifecycleOwner.current
+        val entry = remember(navigation, owner) {
+            owner as? NavBackStackEntry ?: navigation.currentBackStackEntry
+        }
+        val currentEntry by navigation.currentBackStackEntryAsState()
         val scope = rememberCoroutineScope()
         val animationSpec = tween<Float>(durationMillis = 320, easing = FastOutSlowInEasing)
         val sheetShape =
@@ -88,7 +96,7 @@ fun BottomSheetPageScaffold(
         lateinit var draggableState: AnchoredDraggableState<SheetPosition>
 
         fun requestRouteDismiss(): Boolean {
-            if (closeRequested) return false
+            if (closeRequested || entry == null || navigation.currentBackStackEntry != entry) return false
             closeRequested = true
             navigation.popBackStack()
             return true
@@ -119,17 +127,52 @@ fun BottomSheetPageScaffold(
         }
 
         fun onClose(): Boolean {
-            if (closeRequested || predictiveBackInProgress) return false
+            if (
+                closeRequested ||
+                predictiveBackInProgress ||
+                entry == null ||
+                navigation.currentBackStackEntry != entry
+            ) {
+                return false
+            }
             val target = closeTarget() ?: return false
 
-            if (target == SheetPosition.Hidden) {
-                requestRouteDismiss()
+            if (target == SheetPosition.Hidden && !requestRouteDismiss()) {
+                return false
             }
 
             scope.launch {
                 allowProgrammaticTransition.value = true
                 try {
                     draggableState.animateTo(target, animationSpec)
+                } finally {
+                    allowProgrammaticTransition.value = false
+                }
+            }
+            return true
+        }
+
+        fun onDismiss(): Boolean {
+            if (
+                closeRequested ||
+                predictiveBackInProgress ||
+                entry == null ||
+                navigation.currentBackStackEntry != entry
+            ) {
+                return false
+            }
+            if (
+                !draggableState.anchors.hasPositionFor(SheetPosition.Hidden) ||
+                !popupTypeChangeRequestState.value(SheetPosition.Hidden)
+            ) {
+                return false
+            }
+            if (!requestRouteDismiss()) return false
+
+            scope.launch {
+                allowProgrammaticTransition.value = true
+                try {
+                    draggableState.animateTo(SheetPosition.Hidden, animationSpec)
                 } finally {
                     allowProgrammaticTransition.value = false
                 }
@@ -261,7 +304,8 @@ fun BottomSheetPageScaffold(
         }
 
         PredictiveBackHandler(
-            enabled = draggableState.settledValue != SheetPosition.Hidden && !closeRequested,
+            enabled = draggableState.settledValue != SheetPosition.Hidden &&
+                    !closeRequested && entry != null && currentEntry == entry,
             onBackStarted = { event ->
                 predictiveBackAnimationJob?.cancel()
                 predictiveBackStartOffset = predictiveBackOffset ?: draggableState.requireOffset()
@@ -310,6 +354,8 @@ fun BottomSheetPageScaffold(
                                 bottomInsetPx
                         ).roundToInt().coerceAtLeast(0)
                 val sheetScope = remember(
+                    navigation,
+                    entry,
                     draggableState,
                     fullHeightPx,
                     dragHandleHeightPx,
@@ -327,6 +373,7 @@ fun BottomSheetPageScaffold(
                                 .coerceAtLeast(0)
                         },
                         onClose = { onClose() },
+                        onDismiss = { onDismiss() },
                     )
                 }
 
